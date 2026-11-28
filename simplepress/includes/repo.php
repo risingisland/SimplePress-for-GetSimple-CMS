@@ -370,20 +370,30 @@ if (!function_exists('sp_uninstall_plugin')) {
     }
 }
 
-if (!function_exists('wp_simple_plugin_repo_view')) {
-    function wp_simple_plugin_repo_view()
+if (!function_exists('wp_simple_handle_repo_actions')) {
+    function wp_simple_handle_repo_actions()
     {
-        sp_require_admin();
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sp_install_plugin'])) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+        if (isset($_POST['sp_install_plugin'])) {
             sp_require_post('install_plugin');
             $result = sp_install_plugin_zip((string) ($_POST['url'] ?? ''));
             sp_redirect(sp_admin_url('plugin-repo', $result[0] ? 'saved=install' : 'error=' . rawurlencode($result[1])));
         }
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sp_uninstall_plugin'])) {
+        if (isset($_POST['sp_uninstall_plugin'])) {
             sp_require_post('uninstall_plugin');
             $result = sp_uninstall_plugin((string) ($_POST['plugin'] ?? ''));
             sp_redirect(sp_admin_url('plugin-repo', $result[0] ? 'saved=uninstall' : 'error=' . rawurlencode($result[1])));
         }
+    }
+}
+
+if (!function_exists('wp_simple_plugin_repo_view')) {
+    function wp_simple_plugin_repo_view()
+    {
+        sp_require_admin();
+        wp_simple_handle_repo_actions();
         $catalog = sp_plugin_catalog();
         $installed = [];
         foreach (glob(GSPLUGINPATH . '*.php') as $file) {
@@ -437,7 +447,7 @@ if (!function_exists('wp_simple_plugin_repo_view')) {
                             <?php sp_nonce_field('install_plugin'); ?>
                             <input type="hidden" name="sp_install_plugin" value="1">
                             <input type="hidden" name="url" value="<?php echo sp_e($item['url'] ?? ''); ?>">
-                            <button type="submit" class="button">Zainstaluj</button>
+                            <button type="submit" class="button"><?php echo sp_e(wp_i18n('REPO_INSTALL', 'Install')); ?></button>
                         </form>
                     </div>
                     <?php endforeach; ?>

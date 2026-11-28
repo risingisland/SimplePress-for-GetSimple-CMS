@@ -233,8 +233,8 @@ document.addEventListener("DOMContentLoaded", function () {
       <button type="button" id="wp-mobile-menu-toggle" aria-label="${t.MENU || "Menu"}">
         <span class="dashicons dashicons-menu-alt3"></span>
       </button>
-      <a href="load.php?id=simplepress&amp;sub=dashboard" class="wp-logo-icon" title="SimplePress"><img src="${(window.SP_PLUGIN_URL || "plugins/simplepress/")}img/sp.svg" alt="SP" style="width:22px;height:22px;display:block;object-fit:contain"></a>
-      <a href="../" target="_blank" class="wp-site-name"><span class="dashicons dashicons-admin-home"></span> <span class="site-name-text">${siteName}</span></a>
+      <a href="../" target="_blank" class="wp-logo-icon" title="${siteName}"><img src="${window.SP_LOGIN_LOGO || ((window.SP_PLUGIN_URL || "plugins/simplepress/") + "img/sp.svg")}" alt="SP" style="padding-right:5px; width:22px;height:22px;display:block;object-fit:contain">
+	  <span class="site-name-text">${siteName}</span></a>
       <a href="edit.php" class="header-quick-add"><span class="dashicons dashicons-plus"></span> <span class="quick-add-text">${t.CREATE_NEW_PAGE || "New"}</span></a>
     `;
 
@@ -305,9 +305,17 @@ document.addEventListener("DOMContentLoaded", function () {
       const oldPerm = document.querySelector(".wp-permalink-container");
       if (oldPerm) oldPerm.remove();
 
+      const siteBaseUrl = (window.SP_PLUGIN_URL
+        ? window.SP_PLUGIN_URL.replace(/\/plugins\/simplepress\/?$/, "")
+        : window.location.href.split("?")[0].replace(/\/[^/]+\/edit\.php$/, "")
+      ).replace(/\/$/, "");
+
+      const pageSlug = slugInput.value === "index" ? "" : slugInput.value;
+      const fullPermalink = pageSlug ? `${siteBaseUrl}/${pageSlug}` : `${siteBaseUrl}/`;
+
       const permalinkDiv = document.createElement("div");
       permalinkDiv.className = "wp-permalink-container";
-      permalinkDiv.innerHTML = `<strong>${t.PERMALINK || "Permalink"}:</strong> <a href="${window.location.origin}/${slugInput.value}" target="_blank" class="wp-permalink-url">${window.location.origin}/${slugInput.value}</a>`;
+      permalinkDiv.innerHTML = `<strong>${t.PERMALINK || "Permalink"}:</strong> <a href="${fullPermalink}" target="_blank" class="wp-permalink-url">${fullPermalink}</a>`;
       titleInput.parentNode.insertBefore(permalinkDiv, titleInput.nextSibling);
     }
 
@@ -340,11 +348,11 @@ document.addEventListener("DOMContentLoaded", function () {
           <div class="misc-pub-section misc-pub-revisions">
             <span class="dashicons dashicons-backup"></span> ${t.PAGE_REVISION || "Revision"}: <strong>${t.CURRENT || "Current"}</strong>${backupLinkHtml}
           </div>
-          <div class="misc-pub-actions">
+          <div class="misc-pub-actions" style="width:100%; justify-content:space-between; align-items:flex-start;">
             <div id="publishing-action">
               <button type="button" id="wp-save-btn" class="button button-primary button-large">${t.BTN_SAVEUPDATES || "Save Updates"}</button>
             </div>
-            <div id="delete-action"></div>
+            <div id="delete-action" style="position:relative;"></div>
             <div class="clear"></div>
           </div>
         </div>
@@ -364,11 +372,51 @@ document.addEventListener("DOMContentLoaded", function () {
         });
       }
 
-      const deleteLink = document.querySelector("a.cancel, a[href*='delete']");
-      if (deleteLink) {
-        deleteLink.className = "submitdelete deletion";
-        deleteLink.textContent = t.MOVE_TO_TRASH || "Move to Trash";
-        publishBox.querySelector("#delete-action").appendChild(deleteLink);
+      const deleteActionBox = publishBox.querySelector("#delete-action");
+      const origDropdown = document.querySelector("#submit_line #dropdown");
+      if (deleteActionBox && origDropdown) {
+        const dropdownMenu = origDropdown.querySelector("ul.dropdownmenu");
+        if (dropdownMenu) {
+          const actionsLabel = origDropdown.querySelector(".dropdownaction")?.textContent.trim() || t.ADDITIONAL_ACTIONS || "Additional Actions";
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "button";
+          toggleBtn.style.cssText = "border-color: var(--wp-blue) !important; background-color: var(--wp-blue-soft) !important; color: var(--wp-text-strong) !important; height:32px; display:inline-flex; align-items:center; gap:4px; cursor:pointer;";
+          toggleBtn.innerHTML = `${actionsLabel} <span style="font-size:10px;">▼</span>`;
+
+          dropdownMenu.style.cssText = "display:none; position:absolute; right:0; top:100%; margin:4px 0 0; padding:4px 0; list-style:none; background:var(--wp-card-bg, #fff); border:1px solid var(--wp-border, #c3c4c7); border-radius:3px; box-shadow:0 2px 8px rgba(0,0,0,0.12); min-width:120px; z-index:999;";
+
+          dropdownMenu.querySelectorAll("li").forEach(function (li) {
+            li.style.cssText = "margin:0; padding:0;";
+            const link = li.querySelector("a");
+            if (link) {
+              const isDelete = link.href && link.href.indexOf("deletefile.php") !== -1;
+              link.style.cssText = `text-align:center; display:block; padding:6px 12px; text-decoration:none; font-size:13px; white-space:nowrap; color:${isDelete ? "var(--wp-danger-strong, #b32d2e)" : "var(--wp-text, #2c3338)"};`;
+              link.addEventListener("mouseenter", function () {
+                this.style.background = "var(--wp-hover-bg, #f0f0f1)";
+              });
+              link.addEventListener("mouseleave", function () {
+                this.style.background = "transparent";
+              });
+            }
+          });
+
+          toggleBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const isOpen = dropdownMenu.style.display === "block";
+            dropdownMenu.style.display = isOpen ? "none" : "block";
+          });
+
+          document.addEventListener("click", function (e) {
+            if (!deleteActionBox.contains(e.target)) {
+              dropdownMenu.style.display = "none";
+            }
+          });
+
+          deleteActionBox.appendChild(toggleBtn);
+          deleteActionBox.appendChild(dropdownMenu);
+        }
       }
 
       const pageType = document.querySelector("select[name='post-template'], select#post-template");
@@ -470,6 +518,85 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   }
+
+  // 4. STICKY / FIXED #sidebar PODCZAS PRZEWIJANIA
+  const rightSidebar = document.querySelector("#sidebar");
+  if (rightSidebar) {
+    let sidebarPlaceholder = null;
+
+    function resetSidebarStyles() {
+      rightSidebar.style.removeProperty("position");
+      rightSidebar.style.removeProperty("top");
+      rightSidebar.style.removeProperty("left");
+      rightSidebar.style.removeProperty("width");
+      rightSidebar.style.removeProperty("max-height");
+      rightSidebar.style.removeProperty("overflow-y");
+      rightSidebar.style.removeProperty("z-index");
+      if (sidebarPlaceholder && sidebarPlaceholder.parentNode) {
+        sidebarPlaceholder.parentNode.removeChild(sidebarPlaceholder);
+      }
+      sidebarPlaceholder = null;
+    }
+
+    function updateStickySidebar() {
+      const style = window.getComputedStyle(rightSidebar);
+      if (window.innerWidth <= 782 || style.display === "none") {
+        resetSidebarStyles();
+        return;
+      }
+
+      const headerEl = document.querySelector("div#header, div.header");
+      const topOffset = (headerEl ? headerEl.offsetHeight : 32) + 20;
+
+      if (rightSidebar.style.position === "fixed") {
+        rightSidebar.style.removeProperty("position");
+        rightSidebar.style.removeProperty("top");
+        rightSidebar.style.removeProperty("left");
+        rightSidebar.style.removeProperty("width");
+        if (sidebarPlaceholder && sidebarPlaceholder.parentNode) {
+          sidebarPlaceholder.parentNode.removeChild(sidebarPlaceholder);
+        }
+        sidebarPlaceholder = null;
+      }
+
+      const rect = rightSidebar.getBoundingClientRect();
+      const initialTop = rect.top + window.scrollY;
+      const leftPos = rect.left;
+      const widthPx = rect.width;
+
+      if (window.scrollY + topOffset >= initialTop && widthPx > 0) {
+        if (!sidebarPlaceholder) {
+          sidebarPlaceholder = document.createElement("div");
+          sidebarPlaceholder.id = "sp-sidebar-placeholder";
+          sidebarPlaceholder.style.width = widthPx + "px";
+          sidebarPlaceholder.style.height = rect.height + "px";
+          sidebarPlaceholder.style.float = "right";
+          sidebarPlaceholder.style.pointerEvents = "none";
+          rightSidebar.parentNode.insertBefore(sidebarPlaceholder, rightSidebar);
+        }
+        rightSidebar.style.setProperty("position", "fixed", "important");
+        rightSidebar.style.setProperty("top", topOffset + "px", "important");
+        rightSidebar.style.setProperty("left", leftPos + "px", "important");
+        rightSidebar.style.setProperty("width", widthPx + "px", "important");
+        rightSidebar.style.setProperty("max-height", `calc(100vh - ${topOffset + 20}px)`, "important");
+        rightSidebar.style.setProperty("overflow-y", "auto", "important");
+        rightSidebar.style.setProperty("z-index", "90", "important");
+      } else {
+        rightSidebar.style.removeProperty("max-height");
+        rightSidebar.style.removeProperty("overflow-y");
+        rightSidebar.style.removeProperty("z-index");
+      }
+    }
+
+    updateStickySidebar();
+    window.addEventListener("scroll", updateStickySidebar, { passive: true });
+    window.addEventListener("resize", updateStickySidebar);
+
+    const collapseBtnEl = document.querySelector("#collapse-menu");
+    if (collapseBtnEl) {
+      collapseBtnEl.addEventListener("click", function () {
+        setTimeout(updateStickySidebar, 180);
+      });
+    }
+  }
 });
-
-

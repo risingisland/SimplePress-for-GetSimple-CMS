@@ -308,6 +308,7 @@ if (!function_exists('sp_branding_footer')) {
         echo '<script>(function(){var d=' . json_encode($payload, $flags) . ';';
         if ($iconUrl !== '') {
             echo 'var s=document.querySelector(".wp-site-name .site-name-text");if(s){var i=document.createElement("img");i.src=d.icon;i.alt=d.name;i.style.cssText="height:18px;width:auto;vertical-align:middle;margin-right:6px";s.parentNode.insertBefore(i,s);}';
+            echo 'var gi=document.querySelector(".gslogo img");if(gi){gi.src=d.icon;gi.style.cssText="max-height:24px;width:auto";if(d.name)gi.alt=d.name;}';
         }
         if ($name !== '') {
             echo 'var f=document.querySelector("#footer .footer-left");if(f){f.textContent=d.year+" © "+d.name;}';
@@ -342,6 +343,8 @@ if (!function_exists('wp_simple_appearance_view')) {
             'footer_code' => wp_simple_get_setting('branding_footer_code', ''),
         ];
         $iconUrl = ($branding['icon'] !== '' && is_file(GSDATAUPLOADPATH . 'simplepress/' . basename($branding['icon']))) ? rtrim($GLOBALS['SITEURL'] ?? '', '/') . '/data/uploads/simplepress/' . rawurlencode(basename($branding['icon'])) : '';
+        $loginLogo = wp_simple_get_setting('login_logo', '');
+        $loginLogoUrl = ($loginLogo !== '' && is_file(GSDATAUPLOADPATH . 'simplepress/' . basename($loginLogo))) ? rtrim($GLOBALS['SITEURL'] ?? '', '/') . '/data/uploads/simplepress/' . rawurlencode(basename($loginLogo)) : '';
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
@@ -388,7 +391,7 @@ if (!function_exists('wp_simple_appearance_view')) {
                     <p><label><input type="checkbox" name="login_show_password" value="1" <?php echo wp_simple_get_setting('login_show_password', '0') === '1' ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_SHOW_PASSWORD', 'Show "Show password" button')); ?></label></p>
                     <p><label><input type="checkbox" name="login_hide_forgot" value="1" <?php echo wp_simple_get_setting('login_hide_forgot', '0') === '1' ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_HIDE_FORGOT', 'Hide password reset link')); ?></label></p>
                     <p><label><?php echo sp_e(wp_i18n('BRANDING_LOGIN_LOGO', 'Login logo')); ?><br><input type="file" name="login_logo" accept="image/png,image/jpeg,image/gif,image/webp"></label></p>
-                    <?php if (wp_simple_get_setting('login_logo', '') !== ''): ?><p><label><input type="checkbox" name="remove_login_logo" value="1"> <?php echo sp_e(wp_i18n('BRANDING_REMOVE_LOGO', 'remove logo')); ?></label></p><?php endif; ?>
+                    <?php if ($loginLogoUrl !== ''): ?><p><img src="<?php echo sp_e($loginLogoUrl); ?>" alt="" style="max-height:80px;max-width:200px"><br><label><input type="checkbox" name="remove_login_logo" value="1"> <?php echo sp_e(wp_i18n('BRANDING_REMOVE_LOGO', 'remove logo')); ?></label></p><?php elseif ($loginLogo !== ''): ?><p><label><input type="checkbox" name="remove_login_logo" value="1"> <?php echo sp_e(wp_i18n('BRANDING_REMOVE_LOGO', 'remove logo')); ?></label></p><?php endif; ?>
                     <p><button type="submit" class="button button-primary"><?php echo sp_e(wp_i18n('BRANDING_SAVE_LOGIN', 'Save login options')); ?></button></p>
                 </form>
                 <form method="post" action="<?php echo sp_e(sp_admin_url('appearance')); ?>">

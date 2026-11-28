@@ -144,8 +144,8 @@ function wp_simple_dashboard_view() {
             }
         }
     }
-    $uploads_size_str = function_exists('fSize') ? fSize($uploads_size) : round($uploads_size / 1048576, 2) . ' MB';
-
+    $uploads_size_str = function_exists('fSize') ? strip_tags(fSize($uploads_size)) : round($uploads_size / 1048576, 2) . ' MB';
+	
     $chart_days = [];
     for ($i = 6; $i >= 0; $i--) {
         $d = date('Y-m-d', strtotime("-$i days"));
@@ -445,7 +445,7 @@ function wp_simple_dashboard_view() {
                             <li><a href="pages.php" style="text-decoration:none; color:var(--wp-blue); font-weight:600;">📄 <?php echo ($pages_count - $drafts_count); ?> <?php echo sp_e(wp_i18n('DASH_PUBLISHED_PAGES', 'Published pages')); ?></a></li>
                             <li><a href="pages.php" style="text-decoration:none; color:var(--wp-text-muted);">📝 <?php echo $drafts_count; ?> <?php echo sp_e(wp_i18n('DASH_DRAFTS', 'Drafts')); ?></a></li>
                             <li><a href="upload.php" style="text-decoration:none; color:var(--wp-blue); font-weight:600;">🖼️ <?php echo $files_count; ?> <?php echo sp_e(wp_i18n('DASH_MEDIA_FILES', 'Media files')); ?></a></li>
-                            <li><span style="color:var(--wp-text-muted);">💾 <?php echo sp_e(sprintf(wp_i18n('DASH_UPLOADS_SIZE', '%s in Uploads'), $uploads_size_str)); ?></span></li>
+                            <li><span style="color:var(--wp-text-muted); font-weight:600;">💾 <?php echo sp_e(sprintf(wp_i18n('DASH_UPLOADS_SIZE', '%s in Uploads'), $uploads_size_str)); ?></span></li>
                             <li><a href="components.php" style="text-decoration:none; color:var(--wp-blue);">🧩 <?php echo $components_count; ?> <?php echo sp_e(wp_i18n('DASH_COMPONENTS_COUNT', 'Components')); ?></a></li>
                             <li><a href="plugins.php" style="text-decoration:none; color:var(--wp-blue);">🔌 <?php echo $active_plugins_count; ?> <?php echo sp_e(wp_i18n('DASH_ACTIVE_PLUGINS', 'Active plugins')); ?></a></li>
                         </ul>

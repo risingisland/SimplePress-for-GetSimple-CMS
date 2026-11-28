@@ -283,7 +283,7 @@ function wp_simple_users_view() {
                                 <th scope="row" style="padding: 15px 10px; font-weight: 600;"><?php echo sp_e(wp_i18n('USERS_PASSWORD', 'Password')); ?></th>
                                 <td style="padding: 15px 10px;">
                                     <div style="display: flex; gap: 8px; max-width: 450px;">
-                                        <input type="password" name="user_pass" id="user_pass" autocomplete="new-password" placeholder="<?php echo $is_edit ? sp_e(wp_i18n('USERS_PASSWORD_KEEP', 'Leave blank to keep unchanged')) : sp_e(wp_i18n('USERS_PASSWORD_ENTER', 'Enter a strong password')); ?>" <?php echo $is_edit ? '' : 'required'; ?> class="regular-text" style="flex:1; padding: 6px 10px;">
+                                        <input name="user_pass" id="user_pass" autocomplete="new-password" placeholder="<?php echo $is_edit ? sp_e(wp_i18n('USERS_PASSWORD_KEEP', 'Leave blank to keep unchanged')) : sp_e(wp_i18n('USERS_PASSWORD_ENTER', 'Enter a strong password')); ?>" <?php echo $is_edit ? '' : 'required'; ?> class="regular-text" style="flex:1; padding: 6px 10px;">
                                         <button type="button" class="button" id="btn-gen-pass"><?php echo sp_e(wp_i18n('USERS_GENERATE_PASSWORD', 'Generate password')); ?></button>
                                     </div>
                                 </td>

@@ -704,6 +704,65 @@ if (!function_exists('wp_simple_media_universal_styles')) {
                 color: var(--wp-on-accent) !important;
             }
 
+            #wp-lightbox-modal {
+                display: none;
+                position: fixed;
+                top: 0; left: 0; right: 0; bottom: 0;
+                background: rgba(0,0,0,0.88);
+                z-index: 10000001;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+                box-sizing: border-box;
+            }
+            .wp-lightbox-box {
+                position: relative;
+                max-width: 92vw;
+                max-height: 92vh;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                background: var(--wp-card-bg);
+                border-radius: 6px;
+                overflow: hidden;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+            }
+            .wp-lightbox-toolbar {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                padding: 10px 16px;
+                background: var(--wp-surface-alt);
+                border-bottom: 1px solid var(--wp-border);
+                box-sizing: border-box;
+            }
+            .wp-lightbox-title {
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--wp-text-strong);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .wp-lightbox-body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #111;
+                padding: 12px;
+                max-width: 92vw;
+                max-height: calc(92vh - 50px);
+                box-sizing: border-box;
+            }
+            .wp-lightbox-body img {
+                display: block;
+                max-width: 100%;
+                max-height: calc(92vh - 74px);
+                object-fit: contain;
+            }
+
             #wp-crop-modal {
                 display: none;
                 position: fixed;
@@ -1085,6 +1144,21 @@ if (!function_exists('wp_simple_render_upload_page_script')) {
             'save_success' => wp_i18n('MEDIA_SAVE_SUCCESS', 'Saved successfully.'),
         ];
         ?>
+        <div id="wp-lightbox-modal" role="dialog" aria-modal="true">
+            <div class="wp-lightbox-box">
+                <div class="wp-lightbox-toolbar">
+                    <span class="wp-lightbox-title" id="wp-lightbox-filename"></span>
+                    <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                        <a href="#" target="_blank" id="wp-lightbox-open-tab" class="button" style="height:28px; line-height:26px; font-size:12px;"><?php echo sp_e(wp_i18n('MEDIA_OPEN_FILE', 'Open file')); ?></a>
+                        <button type="button" id="wp-lightbox-close" style="border:none; background:none; font-size:24px; line-height:1; cursor:pointer; color:var(--wp-text-muted); padding:0 4px;">&times;</button>
+                    </div>
+                </div>
+                <div class="wp-lightbox-body">
+                    <img id="wp-lightbox-img" src="" alt="">
+                </div>
+            </div>
+        </div>
+
         <div id="wp-crop-modal">
             <div class="wp-crop-box">
                 <div class="wp-crop-toolbar">
@@ -1291,14 +1365,16 @@ if (!function_exists('wp_simple_render_upload_page_script')) {
                     card.dataset.type = f.isImg ? "image" : "file";
 
                     var previewHtml = f.isImg
-                        ? `<a href="${f.url}" target="_blank" class="wp-media-thumb-link" title="${mLabels.enlarge}">
+                        ? `<a href="${f.url}" class="wp-media-thumb-link wp-lightbox-trigger" data-url="${f.url}" data-name="${f.name}" title="${mLabels.enlarge}">
                              <img src="${f.thumb}" class="wp-media-thumb" loading="lazy" alt="${f.name}" onerror="this.src='${f.url}'">
                            </a>`
                         : `<a href="${f.url}" target="_blank" class="wp-media-thumb-link" title="${mLabels.open_file}">
                              <div class="wp-media-icon">${f.ext}</div>
                            </a>`;
 
-                    var viewBtn = `<a href="${f.url}" target="_blank" class="wp-action-btn" title="${mLabels.view}">${icons.view}</a>`;
+                    var viewBtn = f.isImg
+                        ? `<a href="${f.url}" class="wp-action-btn wp-lightbox-trigger" data-url="${f.url}" data-name="${f.name}" title="${mLabels.view}">${icons.view}</a>`
+                        : `<a href="${f.url}" target="_blank" class="wp-action-btn" title="${mLabels.view}">${icons.view}</a>`;
                     var editBtn = f.isImg ? `<a class="wp-action-btn wp-crop-btn" data-url="${f.url}" data-name="${f.name}" title="${mLabels.crop_edit}">${icons.crop}</a>` : '';
                     var dlBtn = `<a href="${f.url}" download="${f.name}" class="wp-action-btn" title="${mLabels.download}">${icons.download}</a>`;
                     var deleteMsg = mLabels.delete_confirm.replace('%s', f.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -1377,6 +1453,49 @@ if (!function_exists('wp_simple_render_upload_page_script')) {
                 });
 
                 filterMedia();
+
+                // Obsługa Lightboxa podglądu zdjęć
+                var lightboxModal = document.getElementById("wp-lightbox-modal");
+                var lightboxImg = document.getElementById("wp-lightbox-img");
+                var lightboxFilename = document.getElementById("wp-lightbox-filename");
+                var lightboxOpenTab = document.getElementById("wp-lightbox-open-tab");
+                var lightboxClose = document.getElementById("wp-lightbox-close");
+
+                function openLightbox(url, name) {
+                    if (!lightboxModal || !lightboxImg) return;
+                    lightboxImg.src = url + "?t=" + Date.now();
+                    lightboxImg.alt = name || "";
+                    if (lightboxFilename) lightboxFilename.textContent = name || "";
+                    if (lightboxOpenTab) lightboxOpenTab.href = url;
+                    lightboxModal.style.display = "flex";
+                }
+
+                function closeLightbox() {
+                    if (!lightboxModal) return;
+                    lightboxModal.style.display = "none";
+                    if (lightboxImg) lightboxImg.src = "";
+                }
+
+                document.querySelectorAll(".wp-lightbox-trigger").forEach(function(el) {
+                    el.addEventListener("click", function(e) {
+                        e.preventDefault();
+                        openLightbox(this.dataset.url, this.dataset.name);
+                    });
+                });
+
+                if (lightboxClose) {
+                    lightboxClose.addEventListener("click", closeLightbox);
+                }
+                if (lightboxModal) {
+                    lightboxModal.addEventListener("click", function(e) {
+                        if (e.target === lightboxModal) closeLightbox();
+                    });
+                }
+                document.addEventListener("keydown", function(e) {
+                    if (e.key === "Escape" && lightboxModal && lightboxModal.style.display === "flex") {
+                        closeLightbox();
+                    }
+                });
 
                 // Obsługa Cropper.js
                 var cropper = null;
@@ -1552,8 +1671,18 @@ if (!function_exists('wp_simple_render_edit_media_modal')) {
             </div>
         </div>
 
+        <?php
+        $modal_labels = [
+            'library_loading' => wp_i18n('MEDIA_LIBRARY_LOADING', 'Loading library...'),
+            'list_error' => wp_i18n('MEDIA_LIST_ERROR', 'Could not load the list.'),
+            'no_uploads' => wp_i18n('MEDIA_NO_UPLOADS', 'No files in uploads.'),
+            'save_error' => wp_i18n('MEDIA_SAVE_ERROR', 'Error: %s'),
+            'save_file_error' => wp_i18n('MEDIA_SAVE_FILE_ERROR', 'Error saving the file'),
+        ];
+        ?>
         <script>
         (function() {
+            var mLabels = <?php echo json_encode($modal_labels, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
             var modal = document.getElementById("wp-media-modal");
             var openBtn = document.getElementById("wp-btn-open-media");
             var closeBtn = document.getElementById("wp-media-close");
@@ -1595,7 +1724,10 @@ if (!function_exists('wp_simple_render_edit_media_modal')) {
                 insertBtn.disabled = true;
 
                 fetch("upload.php?action=wp_simple_media_list")
-                    .then(r => r.json())
+                    .then(function(r) {
+                        if (!r.ok) throw new Error("HTTP " + r.status);
+                        return r.json();
+                    })
                     .then(data => {
                         modalList.innerHTML = "";
                         if (!data.files || data.files.length === 0) {

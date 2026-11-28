@@ -40,7 +40,7 @@
   --wp-warning-alt: #e27730;
   --wp-select-arrow: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%206l5%205%205-5%202%201-7%207-7-7%202-1z%22%20fill%3D%22%23555%22%2F%3E%3C%2Fsvg%3E");
   --wp-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-  --wp-sidebar-width: 170px;
+  --wp-sidebar-width: 190px;
 }
 
 /* ==========================================================================
@@ -596,7 +596,7 @@ body.wp-edit-screen form input.title:focus {
 .postbox-header {
   align-items: center;
   border-bottom: 1px solid var(--wp-border);
-  cursor: pointer;
+  cursor: default;
   display: flex;
   justify-content: space-between;
   padding: 8px 12px;
@@ -891,6 +891,8 @@ table td.delete a:hover::before { color: var(--wp-danger) !important; }
 }
 .wrapper .secondarylink a:hover::before { color: var(--wp-blue) !important; }
 
+body#plugins td.status { width:150px; }
+
 /* ==========================================================================
    10. KOKPIT (DASHBOARD)
    ========================================================================== */
@@ -968,6 +970,8 @@ table td.delete a:hover::before { color: var(--wp-danger) !important; }
   box-sizing: border-box;
   margin-bottom: 8px;
 }
+
+.postbox form textarea {height: 210px;}
 
 /* ==========================================================================
    11. PRZYCISKI, FORMULARZE & NOTICES
@@ -2097,7 +2101,7 @@ body.wp-slideout-active #maincontent {
 /* Login brand / links */
 .sp-login-brand { text-align: center; margin: 0 0 22px; }
 .sp-login-brand .wp-login-logo { display: block; margin: 0 auto 8px !important; }
-.sp-login-brand .wp-login-logo img { width: 84px; height: 84px; display: block; margin: 0 auto; }
+.sp-login-brand .wp-login-logo img { width: 84px; height: 84px; display: block; margin: 0 auto; object-fit: cover; }
 .sp-login-site { display: block; font-size: 20px; font-weight: 600; color: var(--wp-text-strong); }
 body#index p.cta { display: block !important; clear: both !important; text-align: center !important; color: var(--wp-text-muted) !important; }
 body#index p.cta a { color: var(--wp-text-muted) !important; text-decoration: none !important; }
@@ -2116,7 +2120,7 @@ body#index p.cta a:hover { color: var(--wp-blue) !important; text-decoration: un
 
 /* Footer should remain visible in the WordPress-like layout. */
 #footer { display: block !important; margin: 24px 0 0 !important; padding: 12px 0 20px !important; border-top: 1px solid var(--wp-border) !important; color: var(--wp-text-muted) !important; font-size: 12px !important; }
-#footer .gslogo { opacity: .35; }
+#footer .gslogo a{ opacity: .75;}
 
 /* Extra sidebar content moved into the main column. */
 .sp-sidebar-extra { margin-bottom: 20px !important; }
@@ -2132,6 +2136,10 @@ body#index p.cta a:hover { color: var(--wp-blue) !important; text-decoration: un
 #wp-frontend-adminbar .sp-front-logo img { width: 24px; height: 24px; object-fit: contain; }
 
 /* Login screen sizing */
-body#index .wrapper, body#index .bodycontent { width: 320px !important; max-width: calc(100vw - 32px) !important; }
-body#index #maincontent .main { padding: 26px 24px 30px !important; }
+body#index .wrapper, body#index .bodycontent { width: 340px !important; max-width: calc(100vw - 32px) !important; }
+body#index #maincontent .main { padding: 20px !important; }
 body#index form.login input.submit { float: none !important; width: 100% !important; margin-top: 6px !important; }
+
+/* Plugin SVG icon sizing */
+ul.nav.dashboard li a.current span svg path {fill: #fff !important;}
+li a span svg {width:20px !important; height:20px !important;}

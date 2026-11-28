@@ -2,7 +2,7 @@
 /*
  * Plugin Name: SimplePress
  * Description: WordPress-inspired administration theme, dashboard and secure admin toolkit for GetSimple CMS.
- * Version: 6.4.0
+ * Version: 6.4.1
  * Author: SimplePress
  * Author URI: https://getsimple-ce.ovh
  */
@@ -14,7 +14,7 @@ if (!defined('IN_GS')) {
 $sp_plugin_file = basename(__FILE__, '.php');
 $sp_plugin_file = 'simplepress';
 
-define('SP_VERSION', '6.4.0');
+define('SP_VERSION', '6.4.1');
 define('SP_PLUGIN', $sp_plugin_file);
 define('SP_PATH', GSPLUGINPATH . 'simplepress/');
 define('SP_INC', SP_PATH . 'includes/');
@@ -343,13 +343,15 @@ sp_register_side_menus();
 if (!function_exists('wp_simple_admin_assets')) {
     function wp_simple_admin_assets()
     {
-        $css = SP_PATH . 'css/wp-admin.css';
+        $css  = SP_PATH . 'css/wp-admin.css';
         $dash = SP_PATH . 'css/dashicons.css';
+        $cust = SP_PATH . 'css/custom.css';
         echo '<link rel="stylesheet" href="' . sp_e(sp_plugin_url('css/dashicons.css?v=' . (file_exists($dash) ? filemtime($dash) : SP_VERSION))) . '" media="all">' . PHP_EOL;
         echo '<link rel="stylesheet" href="' . sp_e(sp_plugin_url('css/wp-admin.css?v=' . (file_exists($css) ? filemtime($css) : SP_VERSION))) . '" media="all">' . PHP_EOL;
+        echo '<link rel="stylesheet" href="' . sp_e(sp_plugin_url('css/custom.css?v=' . (file_exists($cust) ? filemtime($cust) : SP_VERSION))) . '" media="all">' . PHP_EOL;
         global $sp_custom_lang;
         $sp_js_i18n = is_array($sp_custom_lang) ? $sp_custom_lang : [];
-        echo '<script>window.SP_PLUGIN_URL=' . json_encode(sp_plugin_url('')) . ';window.SP_USER=' . json_encode(sp_current_user()) . ';window.SP_LANG=' . json_encode(sp_lang_code()) . ';window.WP_I18N=' . json_encode($sp_js_i18n, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>' . PHP_EOL;
+        echo '<script>window.SP_PLUGIN_URL=' . json_encode(sp_plugin_url('')) . ';window.SP_LOGIN_LOGO=' . json_encode(sp_login_logo_url()) . ';window.SP_USER=' . json_encode(sp_current_user()) . ';window.SP_LANG=' . json_encode(sp_lang_code()) . ';window.WP_I18N=' . json_encode($sp_js_i18n, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>' . PHP_EOL;
     }
 }
 
@@ -374,7 +376,7 @@ if (!function_exists('sp_dispatch_early_actions')) {
         if (($_GET['id'] ?? '') !== 'simplepress' || strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             return;
         }
-        $adminActions = ['wp_save_settings', 'wp_delete_user', 'wp_save_user', 'wp_save_snippets', 'wp_add_menu_link', 'wp_delete_menu_link', 'wp_migrate_domain_submit', 'wp_ssl_submit', 'sp_save_theme', 'sp_save_branding', 'sp_save_login', 'sp_save_frontend'];
+        $adminActions = ['wp_save_settings', 'wp_delete_user', 'wp_save_user', 'wp_save_snippets', 'wp_add_menu_link', 'wp_delete_menu_link', 'wp_migrate_domain_submit', 'wp_ssl_submit', 'sp_save_theme', 'sp_save_branding', 'sp_save_login', 'sp_save_frontend', 'sp_install_plugin', 'sp_uninstall_plugin'];
         $needsAdmin = false;
         foreach ($adminActions as $key) {
             if (isset($_POST[$key])) { $needsAdmin = true; break; }
@@ -389,6 +391,7 @@ if (!function_exists('sp_dispatch_early_actions')) {
         if (function_exists('wp_simple_handle_migrate_actions')) { wp_simple_handle_migrate_actions(); }
         if (function_exists('wp_simple_handle_appearance_actions')) { wp_simple_handle_appearance_actions(); }
         if (function_exists('wp_simple_handle_account_actions')) { wp_simple_handle_account_actions(); }
+        if (function_exists('wp_simple_handle_repo_actions')) { wp_simple_handle_repo_actions(); }
     }
 }
 add_action('admin-pre-header', 'sp_dispatch_early_actions', []);
@@ -407,18 +410,27 @@ if (!function_exists('wp_simple_login_styles')) {
     }
 }
 
+if (!function_exists('sp_login_logo_url')) {
+    function sp_login_logo_url()
+    {
+        global $SITEURL;
+        $brand = get_option_sp('login_logo', '');
+        if ($brand !== '' && is_file(GSDATAUPLOADPATH . 'simplepress/' . basename($brand))) {
+            return rtrim($SITEURL, '/') . '/data/uploads/simplepress/' . rawurlencode(basename($brand));
+        }
+        return sp_plugin_url('img/sp.svg');
+    }
+}
+
 if (!function_exists('wp_simple_login_customization')) {
     function wp_simple_login_customization()
     {
         global $SITEURL, $SITENAME;
-        $logo = sp_plugin_url('img/sp.svg');
-        $brand = get_option_sp('login_logo', '');
-        if ($brand !== '' && is_file(GSDATAUPLOADPATH . 'simplepress/' . basename($brand))) {
-            $logo = rtrim($SITEURL, '/') . '/data/uploads/simplepress/' . rawurlencode(basename($brand));
-        }
+        $logo = sp_login_logo_url();
         echo '<div class="sp-login-brand">';
         echo '<a href="' . sp_e($SITEURL) . '" class="wp-login-logo"><img src="' . sp_e($logo) . '" alt="SimplePress" width="84" height="84"></a>';
-        echo '<span class="sp-login-site">' . sp_e($SITENAME ?? 'SimplePress') . '</span>';
+        $siteName = html_entity_decode((string) ($SITENAME ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        echo '<span class="sp-login-site">' . sp_e($siteName !== '' ? $siteName : 'SimplePress') . '</span>';
         echo '</div>';
         if (wp_simple_get_setting('login_show_password', '0') === '1') {
             echo '<script>(function(){function add(){var p=document.getElementById("pwd");var f=document.querySelector("form.login");if(!p||!f||document.querySelector(".sp-show-password"))return;var b=document.createElement("button");b.type="button";b.className="button sp-show-password";b.textContent=' . sp_js(wp_i18n('SHOW_PASSWORD', 'Show password')) . ';b.addEventListener("click",function(){p.type=p.type==="password"?"text":"password";b.textContent=p.type==="text"?' . sp_js(wp_i18n('HIDE_PASSWORD', 'Hide password')) . ':' . sp_js(wp_i18n('SHOW_PASSWORD', 'Show password')) . ';});var s=f.querySelector("p:last-child");if(s){s.appendChild(b);}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",add);else add();})();</script>';
@@ -493,7 +505,7 @@ if (!function_exists('wp_simple_frontend_bar_render')) {
         echo '<script>document.documentElement.classList.add("sp-has-frontend-bar");document.body.classList.add("sp-has-frontend-bar");</script>';
         echo '<div id="wp-frontend-adminbar">';
         echo '<div class="bar-left">';
-        echo '<a href="' . sp_e($adminUrl . 'load.php?id=simplepress&sub=dashboard') . '" class="sp-front-logo" title="SimplePress"><img src="' . sp_e(sp_plugin_url('img/sp.svg')) . '" alt="SP"></a>';
+        echo '<a href="' . sp_e($adminUrl . 'load.php?id=simplepress&sub=dashboard') . '" class="sp-front-logo" title="'.$SITENAME.'"><img src="' . sp_e(sp_login_logo_url()) . '" alt="'.$SITENAME.'"></a>';
         echo '<a href="' . sp_e($adminUrl . 'pages.php') . '">' . sp_e(wp_i18n('NAV_PAGES', 'Pages')) . '</a>';
         echo '<a href="' . sp_e($adminUrl . 'edit.php?id=' . urlencode($page)) . '">' . sp_e(wp_i18n('EDIT_PAGE', 'Edit page')) . '</a>';
         echo '<a href="' . sp_e($adminUrl . 'edit.php') . '">' . sp_e(wp_i18n('ADD_PAGE', 'Add page')) . '</a>';
