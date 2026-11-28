@@ -1335,7 +1335,7 @@ if (!function_exists('wp_simple_render_upload_page_script')) {
                 library.id = "wp-media-library";
                 library.innerHTML = `
                     <div class="wp-media-library-header">
-                        <h1>${mLabels.library}</h1>
+                        <h3>${mLabels.library}</h3>
                         <button type="button" class="button button-primary" id="wp-media-add-btn">${mLabels.add}</button>
                     </div>
                     <div class="wp-media-toolbar">

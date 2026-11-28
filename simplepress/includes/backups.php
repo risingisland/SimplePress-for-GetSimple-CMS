@@ -157,7 +157,7 @@ if (!function_exists('wp_simple_backups_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('BACKUPS_TITLE', 'Backups')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('BACKUPS_TITLE', 'Backups')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('BACKUPS_CREATED', 'Backup created.')); ?></p></div><?php endif; ?>
             <?php if (isset($_GET['deleted'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('BACKUPS_DELETED', 'Backup deleted.')); ?></p></div><?php endif; ?>
             <?php if (isset($_GET['error'])): ?><div class="notice notice-error"><p><?php echo sp_e(wp_i18n('BACKUPS_ERROR', 'Operation failed.')); ?></p></div><?php endif; ?>

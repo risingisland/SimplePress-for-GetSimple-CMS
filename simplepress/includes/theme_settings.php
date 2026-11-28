@@ -786,7 +786,7 @@ if (!function_exists('wp_simple_theme_settings_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('THEME_TITLE', 'Theme settings')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('THEME_TITLE', 'Theme settings')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('THEME_SAVED', 'Setting saved.')); ?></p></div><?php endif; ?>
             <?php if (isset($_GET['deleted'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('THEME_DELETED', 'Setting deleted.')); ?></p></div><?php endif; ?>
             <?php if (isset($_GET['error'])): ?><div class="notice notice-error"><p><?php echo sp_e(wp_i18n('THEME_DUPLICATE_KEY', 'This key is already registered in the theme code or is invalid.')); ?></p></div><?php endif; ?>
@@ -887,7 +887,7 @@ if (!function_exists('wp_simple_theme_settings_view')) {
                 <div class="postbox-header"><h2><?php echo sp_e(wp_i18n('THEME_PHP_CODE', 'Theme PHP code')); ?></h2></div>
                 <div class="inside">
                     <p class="description"><?php echo wp_i18n('THEME_PHP_HINT', 'Paste into the theme <code>functions.php</code> to register the settings in code.'); ?></p>
-                    <textarea class="large-text code" rows="12" readonly><?php
+                    <textarea class="large-text code" rows="12" style="width: 100%;" readonly><?php
                     $snippet = "if (function_exists('sp_customizer_add_setting')) {\n";
                     foreach ($defs as $key => $def) {
                         $codeArgs = [

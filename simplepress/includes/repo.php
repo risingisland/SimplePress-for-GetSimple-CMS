@@ -406,7 +406,7 @@ if (!function_exists('wp_simple_plugin_repo_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('REPO_TITLE', 'Plugins')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('REPO_TITLE', 'Plugins')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('REPO_SUCCESS', 'Operation completed successfully.')); ?></p></div><?php endif; ?>
             <?php if (isset($_GET['error'])): ?><div class="notice notice-error"><p><?php echo sp_e((string) $_GET['error']); ?></p></div><?php endif; ?>
             <div class="postbox"><div class="postbox-header"><h2><?php echo sp_e(wp_i18n('REPO_INSTALL_ZIP', 'Install from ZIP archive')); ?></h2></div><div class="inside">

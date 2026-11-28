@@ -40,7 +40,7 @@ if (!function_exists('wp_simple_helpdesk_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('TAB_HELP', 'Help')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('TAB_HELP', 'Help')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('HELP_SAVED', 'Help content saved.')); ?></p></div><?php endif; ?>
             <?php if ($content !== ''): ?><div class="postbox"><div class="inside sp-help-content"><?php echo $content; ?></div></div><?php endif; ?>
             <?php if (sp_is_administrator()): ?>

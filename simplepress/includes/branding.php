@@ -348,7 +348,7 @@ if (!function_exists('wp_simple_appearance_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('TAB_APPEARANCE', 'Appearance')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('TAB_APPEARANCE', 'Appearance')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('BRANDING_SAVED', 'Settings saved.')); ?></p></div><?php endif; ?>
             <?php if (isset($_GET['error'])): ?><div class="notice notice-error"><p><?php echo sp_e(wp_i18n('BRANDING_ERROR', 'Could not save settings or upload the image.')); ?></p></div><?php endif; ?>
 
@@ -359,8 +359,9 @@ if (!function_exists('wp_simple_appearance_view')) {
                     <?php foreach (['classic' => 'SimplePress Classic', 'modern' => 'SimplePress Modern', 'dark' => 'SimplePress Dark'] as $key => $label): ?>
                     <label style="display:block;margin:6px 0"><input type="radio" name="scheme" value="<?php echo sp_e($key); ?>" <?php echo $scheme === $key ? 'checked' : ''; ?>> <?php echo sp_e($label); ?></label>
                     <?php endforeach; ?>
-                    <p><label><input type="checkbox" name="grid_admin" value="1" <?php echo wp_simple_get_setting('grid_admin', '0') === '1' ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_GRID_ADMIN', 'Bootstrap grid in the admin')); ?></label></p>
-                    <p><label><input type="checkbox" name="grid_frontend" value="1" <?php echo wp_simple_get_setting('grid_frontend', '0') === '1' ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_GRID_FRONTEND', 'Bootstrap grid on the front end')); ?></label></p>
+					<br>
+                    <p><label><input type="checkbox" name="grid_admin" value="1" <?php echo wp_simple_get_setting('grid_admin', '0') === '1' ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_GRID_ADMIN', 'Bootstrap grid in the admin')); ?></label>
+					<label><input type="checkbox" name="grid_frontend" value="1" <?php echo wp_simple_get_setting('grid_frontend', '0') === '1' ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_GRID_FRONTEND', 'Bootstrap grid on the front end')); ?></label></p>
                     <p><button type="submit" class="button button-primary"><?php echo sp_e(wp_i18n('BRANDING_SAVE_SCHEME', 'Save scheme')); ?></button></p>
                 </form>
             </div></div>

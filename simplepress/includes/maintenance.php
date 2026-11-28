@@ -58,7 +58,7 @@ if (!function_exists('wp_simple_maintenance_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('MAINTENANCE_TITLE', 'Maintenance')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('MAINTENANCE_TITLE', 'Maintenance')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('SAVED', 'Changes saved.')); ?></p></div><?php endif; ?>
             <form method="post" action="<?php echo sp_e(sp_admin_url('maintenance')); ?>">
                 <?php sp_nonce_field('save_maintenance'); ?>

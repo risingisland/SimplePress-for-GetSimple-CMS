@@ -124,7 +124,7 @@ if (!function_exists('wp_simple_hidden_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('TAB_HIDDEN', 'Hidden sections')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('TAB_HIDDEN', 'Hidden sections')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('HIDDEN_SAVED', 'Settings saved.')); ?></p></div><?php endif; ?>
             <p class="description"><?php echo sp_e(wp_i18n('HIDDEN_HINT', 'Hiding sections works server-side. Users cannot access a hidden page via a direct URL.')); ?></p>
             <?php foreach ($users as $file): $u = basename($file, '.xml'); $hidden = sp_hidden_for($u); ?>

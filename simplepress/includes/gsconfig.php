@@ -41,7 +41,7 @@ if (!function_exists('wp_simple_tools_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('TAB_TOOLS', 'Tools')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('TAB_TOOLS', 'Tools')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('GSCONFIG_SAVED', 'Settings saved.')); ?></p></div><?php endif; ?>
             <?php if (isset($_GET['error'])): ?><div class="notice notice-error"><p><?php echo sp_e(wp_i18n('GSCONFIG_ERROR', 'Operation failed.')); ?></p></div><?php endif; ?>
             <div class="postbox"><div class="postbox-header"><h2><?php echo sp_e(wp_i18n('GSCONFIG_SECURITY', 'Developer feature security')); ?></h2></div><div class="inside">

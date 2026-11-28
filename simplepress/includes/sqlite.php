@@ -42,7 +42,7 @@ if (!function_exists('wp_simple_sqlite_view')) {
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
-            <h1><?php echo sp_e(wp_i18n('SQLITE_TITLE', 'SQLite3 storage')); ?></h1>
+            <h2><?php echo sp_e(wp_i18n('SQLITE_TITLE', 'SQLite3 storage')); ?></h2>
             <?php if (isset($_GET['saved'])): ?><div class="notice notice-success"><p><?php echo sp_e(wp_i18n('SQLITE_OPTIMIZED', 'Database optimized.')); ?></p></div><?php endif; ?>
             <?php if (!$db): ?>
                 <div class="notice notice-warning"><p><?php echo sp_e(wp_i18n('SQLITE_UNAVAILABLE', 'SQLite3 extension is unavailable. SimplePress uses a JSON fallback store, so basic features still work.')); ?></p></div>
