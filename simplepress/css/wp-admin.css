@@ -973,6 +973,8 @@ body#plugins td.status { width:150px; }
 
 .postbox form textarea {height: 210px;}
 
+input.large-text, input.regular-text {padding:5px 10px;}
+
 /* ==========================================================================
    11. PRZYCISKI, FORMULARZE & NOTICES
    ========================================================================== */
