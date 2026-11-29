@@ -82,6 +82,112 @@ if (!function_exists('sp_enforce_hidden_sections')) {
     }
 }
 
+if (!function_exists('sp_hide_nav_items_head')) {
+    function sp_hide_nav_items_head()
+    {
+        if (is_frontend() || !sp_is_authenticated()) {
+            return;
+        }
+        $hidden = sp_hidden_for(sp_current_user());
+        if (!array_filter($hidden)) {
+            return;
+        }
+
+        $selectors = [];
+        if (!empty($hidden['hidepages'])) {
+            $selectors[] = 'ul.nav li:has(> a[href^="pages.php"])';
+            $selectors[] = 'ul.nav li.wp-menu-pages';
+        }
+        if (!empty($hidden['hidefiles'])) {
+            $selectors[] = 'ul.nav li:has(> a[href^="upload.php"])';
+            $selectors[] = 'ul.nav li.wp-menu-files';
+        }
+        if (!empty($hidden['hidethemes'])) {
+            $selectors[] = 'ul.nav li:has(> a[href^="theme.php"])';
+            $selectors[] = 'ul.nav li.wp-menu-theme';
+        }
+        if (!empty($hidden['hidebackup'])) {
+            $selectors[] = 'ul.nav li:has(> a[href^="backups.php"])';
+            $selectors[] = 'ul.nav li.wp-menu-backups';
+        }
+        if (!empty($hidden['hideplugin'])) {
+            $selectors[] = 'ul.nav li:has(> a[href^="plugins.php"])';
+            $selectors[] = 'ul.nav li.wp-menu-plugins';
+        }
+        if (!empty($hidden['hidesupport'])) {
+            $selectors[] = 'ul.nav li:has(> a[href^="support.php"])';
+            $selectors[] = 'ul.nav li.wp-menu-support';
+        }
+        if (!empty($hidden['hidesettings'])) {
+            $selectors[] = 'ul.nav li.wp-menu-simplepress';
+            $selectors[] = 'ul.nav li:has(> a[href^="load.php?id=simplepress"]:not([href*="sub=helpdesk"]))';
+        }
+        if (!empty($hidden['hidegssettings'])) {
+            $selectors[] = 'ul.nav li:has(> a[href^="settings.php"])';
+            $selectors[] = 'ul.nav li.wp-menu-settings';
+        }
+        if (!empty($hidden['hidei18n'])) {
+            $selectors[] = 'ul.nav li:has(> a[href*="id=i18n_gallery"])';
+            $selectors[] = '#sb_i18n_gallery';
+        }
+
+        if (!empty($selectors)) {
+            echo '<style id="sp-hidden-nav-css">' . implode(',', $selectors) . '{display:none!important;}</style>' . PHP_EOL;
+        }
+    }
+}
+add_action('header', 'sp_hide_nav_items_head');
+
+if (!function_exists('sp_hide_nav_items_js')) {
+    function sp_hide_nav_items_js()
+    {
+        if (is_frontend() || !sp_is_authenticated()) {
+            return;
+        }
+        $hidden = sp_hidden_for(sp_current_user());
+        if (!array_filter($hidden)) {
+            return;
+        }
+        $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+        ?>
+        <script>
+        (function() {
+            var h = <?php echo json_encode($hidden, $flags); ?>;
+            function filterMainNav() {
+                var nav = document.querySelector(".header .wrapper .nav, .wrapper .nav, ul.nav");
+                if (!nav) return;
+                nav.querySelectorAll("li").forEach(function(li) {
+                    var a = li.querySelector("a");
+                    if (!a) return;
+                    var href = (a.getAttribute("href") || "").toLowerCase();
+                    var hide = false;
+                    if (h.hidepages && (href.indexOf("pages.php") === 0 || li.classList.contains("wp-menu-pages"))) hide = true;
+                    if (h.hidefiles && (href.indexOf("upload.php") === 0 || li.classList.contains("wp-menu-files"))) hide = true;
+                    if (h.hidethemes && (href.indexOf("theme.php") === 0 || li.classList.contains("wp-menu-theme"))) hide = true;
+                    if (h.hidebackup && (href.indexOf("backups.php") === 0 || li.classList.contains("wp-menu-backups"))) hide = true;
+                    if (h.hideplugin && (href.indexOf("plugins.php") === 0 || li.classList.contains("wp-menu-plugins"))) hide = true;
+                    if (h.hidesupport && (href.indexOf("support.php") === 0 || li.classList.contains("wp-menu-support"))) hide = true;
+                    if (h.hidesettings && (li.classList.contains("wp-menu-simplepress") || (href.indexOf("id=simplepress") !== -1 && href.indexOf("sub=helpdesk") === -1))) hide = true;
+                    if (h.hidegssettings && (href.indexOf("settings.php") === 0 || li.classList.contains("wp-menu-settings"))) hide = true;
+                    if (h.hidei18n && href.indexOf("id=i18n_gallery") !== -1) hide = true;
+                    if (hide) {
+                        li.style.setProperty("display", "none", "important");
+                        li.remove();
+                    }
+                });
+            }
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", filterMainNav);
+            } else {
+                filterMainNav();
+            }
+        })();
+        </script>
+        <?php
+    }
+}
+add_action('footer', 'sp_hide_nav_items_js');
+
 if (!function_exists('sp_restrict_editor_role')) {
     function sp_restrict_editor_role()
     {
@@ -101,11 +207,11 @@ if (!function_exists('sp_restrict_editor_role')) {
     }
 }
 
-if (!function_exists('wp_simple_hidden_view')) {
-    function wp_simple_hidden_view()
+if (!function_exists('wp_simple_handle_hidden_actions')) {
+    function wp_simple_handle_hidden_actions()
     {
-        sp_require_admin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sp_save_hidden'])) {
+            sp_require_admin();
             sp_require_post('save_hidden');
             $user = sp_user_id($_POST['user'] ?? '');
             $file = sp_hidden_file($user);
@@ -120,6 +226,15 @@ if (!function_exists('wp_simple_hidden_view')) {
             sp_log('hidden_save', $user);
             sp_redirect(sp_admin_url('hidden', 'saved=1'));
         }
+    }
+}
+add_action('admin-pre-header', 'wp_simple_handle_hidden_actions');
+
+if (!function_exists('wp_simple_hidden_view')) {
+    function wp_simple_hidden_view()
+    {
+        sp_require_admin();
+        wp_simple_handle_hidden_actions();
         $users = glob(GSUSERSPATH . '*.xml');
         ?>
         <div class="wrap">

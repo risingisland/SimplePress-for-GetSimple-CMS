@@ -161,6 +161,17 @@ function wp_simple_handle_users_actions() {
 }
 add_action('load-common', 'wp_simple_handle_users_actions');
 
+function sp_hide_editor_subtabs_head() {
+    if (is_frontend() || !sp_is_authenticated() || sp_is_administrator()) {
+        return;
+    }
+    if (($_GET['id'] ?? '') !== 'simplepress') {
+        return;
+    }
+    echo '<style id="sp-editor-hide-subtabs">nav.nav-tab-wrapper.sp-nav-tabs{display:none!important;}</style>' . PHP_EOL;
+}
+add_action('header', 'sp_hide_editor_subtabs_head');
+
 # ==============================================================================
 # WIDOK GŁÓWNY ZARZĄDZANIA UŻYTKOWNIKAMI
 # ==============================================================================

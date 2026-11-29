@@ -75,7 +75,7 @@ add_action('load-common', 'wp_simple_handle_snippets_actions');
 # ==============================================================================
 function wp_simple_snippets_view() {
     sp_require_admin();
-    global $SITEURL, $TEMPLATE, $EDTOOL, $toolbar, $options, $EDOPTIONS;
+    global $SITEURL, $TEMPLATE, $EDTOOL, $toolbar, $options, $EDOPTIONS, $EDLANG, $CMTHEME;
 
     wp_simple_handle_snippets_actions();
 
@@ -153,10 +153,40 @@ function wp_simple_snippets_view() {
         .tox-tinymce { border: 1px solid var(--wp-border) !important; border-radius: 3px !important; }
     </style>
 
+    <?php
+    if (isset($EDTOOL) && function_exists('returnJsArray')) {
+        $EDTOOL = returnJsArray($EDTOOL);
+    }
+    if (isset($toolbar) && function_exists('returnJsArray')) {
+        $toolbar = returnJsArray($toolbar);
+    }
+    if (isset($EDTOOL) && is_string($EDTOOL) && strpos(trim($EDTOOL), '[[') !== 0 && strpos(trim($EDTOOL), '[') === 0) {
+        $EDTOOL = "[$EDTOOL]";
+    }
+    if (isset($toolbar) && is_string($toolbar) && strpos(trim($toolbar), '[[') !== 0 && strpos(trim($toolbar), '[') === 0) {
+        $toolbar = "[$toolbar]";
+    }
+    $ck_toolbar = (isset($EDTOOL) && trim((string) $EDTOOL, ', ') !== '') ? ',toolbar: ' . trim((string) $EDTOOL, ',') : '';
+    $ck_options = (isset($EDOPTIONS) && trim((string) $EDOPTIONS, ', ') !== '') ? ',' . trim((string) $EDOPTIONS, ',') : '';
+    $ck_lang = !empty($EDLANG) ? $EDLANG : 'en';
+    $ck_cm_theme = !empty($CMTHEME) ? $CMTHEME : (defined('GSCMTHEME') ? constant('GSCMTHEME') : 'blackboard');
+    $ck_contents_css = (isset($TEMPLATE) && file_exists(GSTHEMESPATH . $TEMPLATE . '/editor.css'))
+        ? rtrim((string) $SITEURL, '/') . '/theme/' . $TEMPLATE . '/editor.css'
+        : '';
+    ?>
+
     <?php if ($active_editor === 'tinymce'): ?>
         <script src="<?php echo sp_e(sp_plugin_url('lib/tinymce/tinymce.min.js')); ?>"></script>
     <?php else: ?>
-        <script type="text/javascript" src="template/js/ckeditor/ckeditor.js?t=3.3.18.1"></script>
+        <script type="text/javascript" src="template/js/ckeditor/ckeditor.js<?php echo (function_exists('getDef') && getDef('GSCKETSTAMP', true)) ? '?t=' . getDef('GSCKETSTAMP') : '?t=3.3.18.1'; ?>"></script>
+        <script type="text/javascript">
+            CKEDITOR.config.codemirror = {
+                theme: <?php echo json_encode($ck_cm_theme); ?>
+            };
+            <?php if (function_exists('getDef') && getDef('GSCKETSTAMP', true)): ?>
+            CKEDITOR.timestamp = <?php echo json_encode(getDef('GSCKETSTAMP')); ?>;
+            <?php endif; ?>
+        </script>
     <?php endif; ?>
 
     <div id="wpbody-content">
@@ -313,13 +343,21 @@ function wp_simple_snippets_view() {
             CKEDITOR.replace(textareaId, {
                 skin: 'getsimple',
                 forcePasteAsPlainText: true,
+                language: <?php echo json_encode($ck_lang); ?>,
+                defaultLanguage: 'en',
+                <?php if ($ck_contents_css !== ''): ?>
+                contentsCss: <?php echo json_encode($ck_contents_css); ?>,
+                <?php endif; ?>
                 entities: false,
                 height: '240px',
+                baseHref: <?php echo json_encode((string) $SITEURL); ?>,
                 tabSpaces: 10,
                 filebrowserBrowseUrl: 'filebrowser.php?type=all',
                 filebrowserImageBrowseUrl: 'filebrowser.php?type=images',
                 filebrowserWindowWidth: '730',
                 filebrowserWindowHeight: '500'
+                <?php echo $ck_toolbar; ?>
+                <?php echo $ck_options; ?>
             });
         }
     }

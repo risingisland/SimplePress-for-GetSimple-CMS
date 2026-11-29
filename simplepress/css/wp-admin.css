@@ -1033,7 +1033,7 @@ form input.text:focus, form select.text:focus, form textarea:focus {
   font-family: Arial, Helvetica, Tahoma, Verdana, Sans-Serif !important;
 }
 
-textarea.code { background-color: #F3F3F3 !important; color: #0080FF !important; }
+textarea.code { background-color: #F3F3F3 !important; color: #0066FF !important; }
 
 .notice-success { display: inline-block; border: solid 1px #00CC33; border-radius: 5px; background-color: #CFFFDA; font-weight:bold; color: green; margin:0 0 20px 30px; }
 

@@ -238,14 +238,21 @@ document.addEventListener("DOMContentLoaded", function () {
       <a href="edit.php" class="header-quick-add"><span class="dashicons dashicons-plus"></span> <span class="quick-add-text">${t.CREATE_NEW_PAGE || "New"}</span></a>
     `;
 
+    const isAdminUser = window.SP_IS_ADMIN !== false;
+    const profileInner = `
+        <span class="user-welcome-text">${t.WELCOME || "Hello"}, <strong>${username}</strong></span>
+        <span class="dashicons dashicons-admin-users"></span>`;
+    const profileHtml = isAdminUser
+      ? `<a href="load.php?id=simplepress&amp;sub=account" class="wp-user-profile">${profileInner}
+      </a>`
+      : `<span class="wp-user-profile" style="display:inline-flex;align-items:center;gap:6px;padding:0 10px;height:32px;color:var(--wp-bar-text);">${profileInner}
+      </span>`;
+
     const rightGroup = document.createElement("div");
     rightGroup.className = "header-right-group";
     rightGroup.innerHTML = `
       ${hasDebug ? '<span class="wp-debug-badge">DEBUG</span>' : ''}
-      <a href="load.php?id=simplepress&amp;sub=account" class="wp-user-profile">
-        <span class="user-welcome-text">${t.WELCOME || "Howdy"}, <strong>${username}</strong></span>
-        <span class="dashicons dashicons-admin-users"></span>
-      </a>
+      ${profileHtml}
       <a href="${logoutUrl}" class="wp-logout-link" title="${t.LOGOUT || "Log Out"}">
         <span class="dashicons dashicons-migrate"></span>
       </a>
@@ -598,5 +605,30 @@ document.addEventListener("DOMContentLoaded", function () {
         setTimeout(updateStickySidebar, 180);
       });
     }
+  }
+
+  // 5. AUTOMATYCZNE UKRYWANIE POWIADOMIEŃ SUKCESU PO 3 SEKUNDACH
+  const successNotices = document.querySelectorAll(".notice.notice-success, .updated");
+  if (successNotices.length) {
+    setTimeout(function () {
+      successNotices.forEach(function (notice) {
+        notice.style.transition = "opacity 0.4s ease, max-height 0.4s ease, margin 0.4s ease, padding 0.4s ease";
+        notice.style.overflow = "hidden";
+        notice.style.maxHeight = notice.offsetHeight + "px";
+        void notice.offsetHeight;
+        notice.style.opacity = "0";
+        notice.style.maxHeight = "0";
+        notice.style.marginTop = "0";
+        notice.style.marginBottom = "0";
+        notice.style.paddingTop = "0";
+        notice.style.paddingBottom = "0";
+        notice.style.borderWidth = "0";
+        setTimeout(function () {
+          if (notice.parentNode) {
+            notice.parentNode.removeChild(notice);
+          }
+        }, 420);
+      });
+    }, 3000);
   }
 });

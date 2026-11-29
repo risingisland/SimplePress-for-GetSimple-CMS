@@ -345,6 +345,12 @@ if (!function_exists('wp_simple_appearance_view')) {
         $iconUrl = ($branding['icon'] !== '' && is_file(GSDATAUPLOADPATH . 'simplepress/' . basename($branding['icon']))) ? rtrim($GLOBALS['SITEURL'] ?? '', '/') . '/data/uploads/simplepress/' . rawurlencode(basename($branding['icon'])) : '';
         $loginLogo = wp_simple_get_setting('login_logo', '');
         $loginLogoUrl = ($loginLogo !== '' && is_file(GSDATAUPLOADPATH . 'simplepress/' . basename($loginLogo))) ? rtrim($GLOBALS['SITEURL'] ?? '', '/') . '/data/uploads/simplepress/' . rawurlencode(basename($loginLogo)) : '';
+        $codeAllowed = wp_simple_get_setting('developer_code', '1') === '1';
+        global $SITEURL, $GSADMIN, $CMTHEME;
+        $adminSlug = defined('GSADMIN') ? GSADMIN : (!empty($GSADMIN) ? $GSADMIN : 'admin');
+        $cmBase = rtrim((string) $SITEURL, '/') . '/' . trim($adminSlug, '/') . '/template/js/codemirror/';
+        $cmTheme = defined('GSCMTHEME') ? (string) constant('GSCMTHEME') : (!empty($CMTHEME) ? (string) $CMTHEME : 'blackboard');
+        $cmScripts = ['codemirror.min.js', 'xml.min.js', 'javascript.min.js', 'css.min.js', 'htmlmixed.min.js', 'matchbrackets.min.js', 'comment.min.js', 'closetag.min.js'];
         ?>
         <div class="wrap">
             <?php wp_simple_render_subtabs(); ?>
@@ -367,7 +373,7 @@ if (!function_exists('wp_simple_appearance_view')) {
             </div></div>
 
             <div class="postbox"><div class="postbox-header"><h2><?php echo sp_e(wp_i18n('BRANDING', 'Branding')); ?></h2></div><div class="inside">
-                <form method="post" enctype="multipart/form-data" action="<?php echo sp_e(sp_admin_url('appearance')); ?>">
+                <form id="sp-branding-form" method="post" enctype="multipart/form-data" action="<?php echo sp_e(sp_admin_url('appearance')); ?>">
                     <?php sp_nonce_field('save_branding'); ?>
                     <input type="hidden" name="sp_save_branding" value="1">
                     <p><label><input type="checkbox" name="branding_enabled" value="1" <?php echo $branding['enabled'] ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_ENABLE', 'Enable branding')); ?></label></p>
@@ -377,9 +383,78 @@ if (!function_exists('wp_simple_appearance_view')) {
                     <?php if ($iconUrl !== ''): ?><p><img src="<?php echo sp_e($iconUrl); ?>" alt="" style="max-height:80px;max-width:200px"><br><label><input type="checkbox" name="remove_icon" value="1"> <?php echo sp_e(wp_i18n('BRANDING_REMOVE_ICON', 'remove icon')); ?></label></p><?php endif; ?>
                     <p><label><input type="checkbox" name="colors_enabled" value="1" <?php echo $branding['colors'] ? 'checked' : ''; ?>> <?php echo sp_e(wp_i18n('BRANDING_OVERRIDE_COLORS', 'Override colors')); ?></label></p>
                     <p><label><?php echo sp_e(wp_i18n('BRANDING_ACCENT', 'Accent')); ?> <input type="color" name="accent" value="<?php echo sp_e($branding['accent']); ?>"></label> <label><?php echo sp_e(wp_i18n('BRANDING_BG', 'Background')); ?> <input type="color" name="bg" value="<?php echo sp_e($branding['bg']); ?>"></label></p>
-                    <?php if (wp_simple_get_setting('developer_code', '1') === '1'): ?>
-                    <p><label><?php echo sp_e(wp_i18n('BRANDING_HEADER_CODE', 'Header code')); ?><br><textarea name="header_code" rows="6" class="large-text code"><?php echo sp_e($branding['header_code']); ?></textarea></label></p>
-                    <p><label><?php echo sp_e(wp_i18n('BRANDING_FOOTER_CODE', 'Footer code')); ?><br><textarea name="footer_code" rows="6" class="large-text code"><?php echo sp_e($branding['footer_code']); ?></textarea></label></p>
+                    <?php if ($codeAllowed): ?>
+                    <link rel="stylesheet" href="<?php echo sp_e($cmBase . 'codemirror.min.css'); ?>">
+                    <?php if (is_file(GSADMINPATH . 'template/js/codemirror/' . $cmTheme . '.min.css')): ?>
+                    <link rel="stylesheet" href="<?php echo sp_e($cmBase . $cmTheme . '.min.css'); ?>">
+                    <?php else: ?>
+                    <link rel="stylesheet" href="<?php echo sp_e($cmBase . 'blackboard.min.css'); ?>">
+                    <?php endif; ?>
+                    <?php foreach ($cmScripts as $cmFile): ?>
+                        <?php if (is_file(GSADMINPATH . 'template/js/codemirror/' . $cmFile)): ?>
+                        <script src="<?php echo sp_e($cmBase . $cmFile); ?>"></script>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                    <style>
+                        #sp-branding-form .CodeMirror {
+                            font-size: 13px;
+                            width: 100%;
+                            height: 200px;
+                            border: 1px solid var(--wp-border);
+                            border-radius: 4px;
+                            margin-top: 4px;
+                        }
+                    </style>
+                    <p><label for="sp-branding-header-code"><?php echo sp_e(wp_i18n('BRANDING_HEADER_CODE', 'Header code')); ?></label><textarea id="sp-branding-header-code" name="header_code" rows="6" class="large-text code"><?php echo sp_e($branding['header_code']); ?></textarea></p>
+                    <p><label for="sp-branding-footer-code"><?php echo sp_e(wp_i18n('BRANDING_FOOTER_CODE', 'Footer code')); ?></label><textarea id="sp-branding-footer-code" name="footer_code" rows="6" class="large-text code"><?php echo sp_e($branding['footer_code']); ?></textarea></p>
+                    <script>
+                    (function() {
+                        var form = document.getElementById("sp-branding-form");
+                        var ids = ["sp-branding-header-code", "sp-branding-footer-code"];
+                        var editors = [];
+
+                        function initCodeEditors() {
+                            if (typeof CodeMirror === "undefined") {
+                                return;
+                            }
+                            ids.forEach(function(id) {
+                                var textarea = document.getElementById(id);
+                                if (!textarea || textarea.dataset.spCm) {
+                                    return;
+                                }
+                                textarea.dataset.spCm = "1";
+                                var cm = CodeMirror.fromTextArea(textarea, {
+                                    theme: <?php echo json_encode($cmTheme); ?>,
+                                    lineNumbers: true,
+                                    matchBrackets: true,
+                                    autoCloseTags: true,
+                                    indentUnit: 4,
+                                    indentWithTabs: true,
+                                    lineWrapping: true,
+                                    mode: "htmlmixed"
+                                });
+                                cm.on("change", function() {
+                                    textarea.value = cm.getValue();
+                                });
+                                editors.push({ cm: cm, textarea: textarea });
+                            });
+                            if (form && !form.dataset.spCmSubmit) {
+                                form.dataset.spCmSubmit = "1";
+                                form.addEventListener("submit", function() {
+                                    editors.forEach(function(item) {
+                                        item.textarea.value = item.cm.getValue();
+                                    });
+                                });
+                            }
+                        }
+
+                        if (document.readyState === "loading") {
+                            document.addEventListener("DOMContentLoaded", initCodeEditors);
+                        } else {
+                            initCodeEditors();
+                        }
+                    })();
+                    </script>
                     <?php endif; ?>
                     <p><button type="submit" class="button button-primary"><?php echo sp_e(wp_i18n('BRANDING_SAVE', 'Save settings')); ?></button></p>
                 </form>
