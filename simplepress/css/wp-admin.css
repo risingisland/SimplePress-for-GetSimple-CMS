@@ -1430,7 +1430,6 @@ body#index p.cta a:hover {
   }
 }
 
-
 /* ==========================================================================
    POPRAWKA: STYLIZACJA DROPDOWNÓW (SELECTÓW) W STYLU WORDPRESSA
    ========================================================================== */
@@ -1498,7 +1497,6 @@ form select[multiple] {
   padding: 6px 8px !important;
   height: auto !important;
 }
-
 
 /* ==========================================================================
    12. WP-LOGIN UI (ORYGINALNY STANDARD WORDPRESS 6.X)
@@ -1800,8 +1798,6 @@ body#resetpassword p.cta {
   flex: 1 1 auto !important;
 }
 
-
-
 /* ==========================================================================
    STEROWANIE UKŁADEM KOKPITU (DASHBOARD GRID & SCREEN OPTIONS)
    ========================================================================== */
@@ -1832,7 +1828,6 @@ p.backuplink{
 margin:0;
 margin-top:20px;
 }
-
 
 /* ==========================================================================
    WYSUNIĘCIE PRAWEGO SIDEBARU POD AKTYWNĄ POZYCJĘ W LEWYM MENU
@@ -1884,7 +1879,6 @@ body.wp-slideout-active #maincontent {
   color: var(--wp-on-accent) !important;
   font-weight: 600 !important;
 }
-
 
 /* ==========================================================================
    STYLIZACJA AKTYWNEGO ELEMENTU I PODMENU W STYLU WORDPRESS
@@ -1956,6 +1950,34 @@ body.wp-slideout-active #maincontent {
   display: none !important; /* Brak ikon przy pozycjach w podmenu, wzorem WP */
 }
 
+body.folded .wrapper .nav li ul.snav li a,
+body.folded .wrapper .nav li .wp-sub-menu li a {
+  padding: 8px 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+body.folded .wrapper .nav li ul.snav li a:not(.sp-has-inline-icon)::before,
+body.folded .wrapper .nav li .wp-sub-menu li a:not(.sp-has-inline-icon)::before {
+  display: inline-block !important;
+  font-family: dashicons !important;
+  content: "\f139" !important;
+  font-size: 16px !important;
+  width: 20px !important;
+  height: 20px !important;
+  line-height: 20px !important;
+  text-align: center !important;
+  margin-right: 0 !important;
+  color: var(--wp-sidebar-icon) !important;
+}
+
+body.folded .wrapper .nav li ul.snav li a:hover::before,
+body.folded .wrapper .nav li .wp-sub-menu li a:hover::before,
+body.folded .wrapper .nav li ul.snav li a.current::before,
+body.folded .wrapper .nav li .wp-sub-menu li a.current::before {
+  color: var(--wp-sidebar-icon-hover) !important;
+}
+
 .wrapper .nav li ul.snav li a:hover,
 .wrapper .nav li .wp-sub-menu li a:hover {
   color: var(--wp-sidebar-icon-hover) !important;
@@ -1975,8 +1997,6 @@ body.wp-slideout-active #maincontent {
 .wrapper .nav li .wp-sub-menu li a.current::after {
   display: none !important; /* Podmenu w WP nie ma trójkątów po prawej, tylko główny element */
 }
-
-
 
 /* ==========================================================================
    SIMPLEPRESS 6.x FIXES AND ADDITIONS

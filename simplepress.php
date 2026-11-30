@@ -14,7 +14,7 @@ if (!defined('IN_GS')) {
 $sp_plugin_file = basename(__FILE__, '.php');
 $sp_plugin_file = 'simplepress';
 
-define('SP_VERSION', '6.4.6');
+define('SP_VERSION', '6.4.7');
 define('SP_PLUGIN', $sp_plugin_file);
 define('SP_PATH', GSPLUGINPATH . 'simplepress/');
 define('SP_INC', SP_PATH . 'includes/');

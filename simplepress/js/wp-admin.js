@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 1. OBSŁUGA ZWIJANIA MENU (DESKTOP) ORAZ ETYKIET I PODMENU
   if (nav) {
-    nav.querySelectorAll("li a").forEach(function (link) {
+    function ensureNavLinkLabelAndTitle(link) {
       if (!link.querySelector(".wp-nav-label")) {
         const inlineIcon = link.querySelector(".dashicons, svg, img");
         if (inlineIcon) {
@@ -30,10 +30,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         link.appendChild(labelSpan);
       }
+      const labelEl = link.querySelector(".wp-nav-label");
+      const labelText = (labelEl ? labelEl.textContent : link.textContent).replace(/\s+/g, " ").trim();
+      if (labelText && !link.getAttribute("title")) {
+        link.setAttribute("title", labelText);
+      }
       if (link.querySelector(".dashicons, svg, img")) {
         link.classList.add("sp-has-inline-icon");
       }
-    });
+    }
+
+    nav.querySelectorAll("li a").forEach(ensureNavLinkLabelAndTitle);
 
     // Przeniesienie SimplePress i Dashboardu na górę menu.
     const simplePressTab = nav.querySelector(".wp-menu-simplepress");
@@ -160,6 +167,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (activeLi && snav) {
         snav.className = "snav wp-sub-menu";
         activeLi.appendChild(snav);
+        snav.querySelectorAll("li a").forEach(ensureNavLinkLabelAndTitle);
         activeLi.classList.add("parent", "wp-has-current-submenu");
         if (!isEditScreen && !isMediaScreen) {
           document.body.classList.add("wp-slideout-active");
@@ -204,6 +212,7 @@ document.addEventListener("DOMContentLoaded", function () {
       
       const collapseText = t.COLLAPSE_MENU || t.SIDEBAR_COLLAPSE || "Collapse menu";
 
+      collapseBtn.title = collapseText;
       collapseBtn.innerHTML = `<span class="wp-nav-label">${collapseText}</span>`;
       nav.appendChild(collapseBtn);
 
@@ -746,6 +755,6 @@ document.addEventListener("DOMContentLoaded", function () {
           }
         }, 420);
       });
-    }, 3000);
+    }, 7000);
   }
 });
