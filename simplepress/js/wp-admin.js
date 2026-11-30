@@ -7,10 +7,26 @@ document.addEventListener("DOMContentLoaded", function () {
   if (nav) {
     nav.querySelectorAll("li a").forEach(function (link) {
       if (!link.querySelector(".wp-nav-label")) {
+        const inlineIcon = link.querySelector(".dashicons, svg, img");
+        if (inlineIcon) {
+          inlineIcon.classList.add("sp-inline-nav-icon");
+          if (inlineIcon.parentNode && inlineIcon.parentNode !== link) {
+            link.insertBefore(inlineIcon, link.firstChild);
+          }
+        }
         const labelSpan = document.createElement("span");
         labelSpan.className = "wp-nav-label";
         while (link.firstChild) {
+          if (link.firstChild === inlineIcon) {
+            break;
+          }
           labelSpan.appendChild(link.firstChild);
+        }
+        let node = inlineIcon ? inlineIcon.nextSibling : link.firstChild;
+        while (node) {
+          const next = node.nextSibling;
+          labelSpan.appendChild(node);
+          node = next;
         }
         link.appendChild(labelSpan);
       }

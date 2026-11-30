@@ -40,7 +40,7 @@
   --wp-warning-alt: #e27730;
   --wp-select-arrow: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%206l5%205%205-5%202%201-7%207-7-7%202-1z%22%20fill%3D%22%23555%22%2F%3E%3C%2Fsvg%3E");
   --wp-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-  --wp-sidebar-width: 190px;
+  --wp-sidebar-width: 200px;
 }
 
 /* ==========================================================================
@@ -352,6 +352,25 @@ body.folded .wrapper .nav li .warning,
 body.folded .wrapper .nav li .info {
   display: none !important;
   visibility: hidden !important;
+}
+
+.wrapper .nav li a .sp-inline-nav-icon,
+.wrapper .nav li a > svg,
+.wrapper .nav li a > img {
+  width: 20px !important;
+  height: 20px !important;
+  flex: 0 0 20px !important;
+  margin-right: 10px !important;
+  display: inline-block !important;
+  vertical-align: middle !important;
+  object-fit: contain !important;
+}
+
+body.folded .wrapper .nav li a .sp-inline-nav-icon,
+body.folded .wrapper .nav li a > svg,
+body.folded .wrapper .nav li a > img {
+  margin-right: 0 !important;
+  display: block !important;
 }
 
 body.folded #collapse-menu {
@@ -1967,7 +1986,7 @@ body.wp-slideout-active #maincontent {
 .wrapper .nav li.wp-custom-nav-item a:not(.sp-has-inline-icon)::before { content: "\f111"; }
 .wrapper .nav li.wp-custom-nav-item a .wp-nav-label,
 .wrapper .nav li.plugin_tab a .wp-nav-label { display: inline-flex !important; align-items: center; gap: 6px; }
-.wrapper .nav li.wp-custom-nav-item .dashicons { font-size: 18px; width: 20px; height: 20px; }
+.wrapper .nav li.wp-custom-nav-item .dashicons { font-size: 18px; width: 20px; height: 20px; padding-right: 10px; }
 
 /* Screen-reader-only labels */
 .screen-reader-text {
@@ -2149,5 +2168,5 @@ body#index #maincontent .main { padding: 20px !important; }
 body#index form.login input.submit { float: none !important; width: 100% !important; margin-top: 6px !important; }
 
 /* Plugin SVG icon sizing */
-ul.nav.dashboard li a.current span svg path {fill: #fff !important;}
+ul.nav.dashboard li a.current span svg path {fill: #fff !important; }
 li a span svg {width:20px !important; height:20px !important;}

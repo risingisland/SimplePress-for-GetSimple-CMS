@@ -16,7 +16,7 @@ if (!function_exists('sp_helpdesk_nav')) {
             return;
         }
         $current = (($_GET['id'] ?? '') === 'simplepress' && ($_GET['sub'] ?? '') === 'helpdesk') ? 'current' : '';
-        echo '<li class="wp-menu-helpdesk wp-custom-nav-item"><a href="load.php?id=simplepress&sub=helpdesk" class="' . $current . '"><span class="dashicons dashicons-editor-help"></span><span class="wp-nav-label">' . sp_e(wp_i18n('TAB_HELP', 'Help')) . '</span></a></li>';
+        echo '<li class="wp-menu-helpdesk wp-custom-nav-item"><a href="load.php?id=simplepress&sub=helpdesk" class="' . $current . '"><span class="dashicons dashicons-sos"></span><span class="wp-nav-label">' . sp_e(wp_i18n('TAB_HELP', 'Help')) . '</span></a></li>';
     }
 }
 add_action('nav-tab', 'sp_helpdesk_nav');

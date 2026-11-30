@@ -2,7 +2,7 @@
 /*
  * Plugin Name: SimplePress
  * Description: WordPress-inspired administration theme, dashboard and secure admin toolkit for GetSimple CMS.
- * Version: 6.4.4
+ * Version: 6.4.5
  * Author: SimplePress
  * Author URI: https://getsimple-ce.ovh
  */
@@ -14,7 +14,7 @@ if (!defined('IN_GS')) {
 $sp_plugin_file = basename(__FILE__, '.php');
 $sp_plugin_file = 'simplepress';
 
-define('SP_VERSION', '6.4.4');
+define('SP_VERSION', '6.4.5');
 define('SP_PLUGIN', $sp_plugin_file);
 define('SP_PATH', GSPLUGINPATH . 'simplepress/');
 define('SP_INC', SP_PATH . 'includes/');
@@ -187,7 +187,7 @@ if (!function_exists('wp_simple_admin_tabs')) {
             'account' => [wp_i18n('TAB_ACCOUNT', 'My account'), 'dashicons-admin-users'],
             'migrate' => [wp_i18n('TAB_MIGRATE', 'Migration & SSL'), 'dashicons-migrate'],
             'tools' => [wp_i18n('TAB_TOOLS', 'Tools'), 'dashicons-admin-generic'],
-            'helpdesk' => [wp_i18n('TAB_HELP', 'Help'), 'dashicons-editor-help'],
+            'helpdesk' => [wp_i18n('TAB_HELP', 'Help'), 'dashicons-sos'],
             'sqlite' => [wp_i18n('TAB_SQLITE', 'SQLite3'), 'dashicons-database'],
         ];
     }
