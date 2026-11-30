@@ -378,9 +378,103 @@ document.addEventListener("DOMContentLoaded", function () {
             <div id="delete-action" style="position:relative;"></div>
             <div class="clear"></div>
           </div>
+          <div id="wp-unsaved-notice" style="display:none; margin-top:10px; padding:6px 10px; border-left:3px solid var(--wp-warning, #dba617); background:var(--wp-surface-alt, #f6f7f7); color:var(--wp-text, #2c3338); font-size:12px; font-weight:500;">
+            ${t.PAGE_UNSAVED || "Page has unsaved changes"}
+          </div>
         </div>
       `;
       sideContent.appendChild(publishBox);
+
+      const unsavedNotice = publishBox.querySelector("#wp-unsaved-notice");
+      let isPageDirty = false;
+      function markPageUnsaved() {
+        if (!isPageDirty) {
+          isPageDirty = true;
+          if (unsavedNotice) {
+            unsavedNotice.style.display = "block";
+          }
+        }
+      }
+
+      // 1. Capture native events anywhere on the document for controls belonging to editForm (including moved sidebar/options inputs)
+      function handleFormControlActivity(e) {
+        const target = e.target;
+        if (!target || target === unsavedNotice || (unsavedNotice && unsavedNotice.contains(target))) return;
+        const belongsToForm = editForm.contains(target) || (target.form && target.form === editForm) || target.getAttribute("form") === (editForm.id || "editform");
+        if (belongsToForm) {
+          markPageUnsaved();
+        }
+      }
+      document.addEventListener("input", handleFormControlActivity, true);
+      document.addEventListener("change", handleFormControlActivity, true);
+
+      // 2. Listen for jQuery-triggered .trigger('change') from GetSimple's CKEditor & CodeMirror scripts
+      if (window.jQuery) {
+        window.jQuery(document).on("change input keyup paste", "#editform input, #editform textarea, #editform select, #metadata_window input, #metadata_window textarea, #metadata_window select, #wp-attr-inside input, #wp-attr-inside select", function () {
+          markPageUnsaved();
+        });
+      }
+
+      // 3. Hook directly into CKEditor, TinyMCE, and CodeMirror instances (even if initialized after DOMContentLoaded)
+      let richEditorsBound = false;
+      function bindRichEditors() {
+        if (window.CKEDITOR && CKEDITOR.instances) {
+          Object.keys(CKEDITOR.instances).forEach(function (key) {
+            const inst = CKEDITOR.instances[key];
+            if (!inst._spDirtyBound) {
+              inst._spDirtyBound = true;
+              inst.on("change", markPageUnsaved);
+              inst.on("key", markPageUnsaved);
+              inst.on("paste", markPageUnsaved);
+              inst.on("contentDom", function () {
+                if (inst.document) {
+                  inst.document.on("keyup", markPageUnsaved);
+                  inst.document.on("input", markPageUnsaved);
+                }
+              });
+              richEditorsBound = true;
+            }
+          });
+        }
+        if (window.tinymce && tinymce.editors) {
+          tinymce.editors.forEach(function (ed) {
+            if (!ed._spDirtyBound) {
+              ed._spDirtyBound = true;
+              ed.on("change input keyup paste NodeChange", function () {
+                if (ed.isDirty()) markPageUnsaved();
+              });
+              richEditorsBound = true;
+            }
+          });
+        }
+        document.querySelectorAll(".CodeMirror").forEach(function (cmEl) {
+          if (cmEl.CodeMirror && !cmEl.CodeMirror._spDirtyBound) {
+            cmEl.CodeMirror._spDirtyBound = true;
+            cmEl.CodeMirror.on("change", markPageUnsaved);
+            richEditorsBound = true;
+          }
+        });
+      }
+      bindRichEditors();
+      const editorPoll = setInterval(function () {
+        bindRichEditors();
+        if (richEditorsBound) clearInterval(editorPoll);
+      }, 400);
+      setTimeout(function () { clearInterval(editorPoll); }, 10000);
+
+      // 4. Watch #pagechangednotify for autosave clear or external updates
+      const gsNotify = document.getElementById("pagechangednotify");
+      if (gsNotify) {
+        const notifyObserver = new MutationObserver(function () {
+          if (gsNotify.style.display !== "none" && gsNotify.textContent.trim() !== "") {
+            markPageUnsaved();
+          } else if (gsNotify.style.display === "none") {
+            isPageDirty = false;
+            if (unsavedNotice) unsavedNotice.style.display = "none";
+          }
+        });
+        notifyObserver.observe(gsNotify, { attributes: true, attributeFilter: ["style"], childList: true, characterData: true, subtree: true });
+      }
 
       const originalSubmit = document.querySelector("#page_submit, input[name='submitted']");
       const saveBtn = publishBox.querySelector("#wp-save-btn");
@@ -485,6 +579,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const metaWindow = document.querySelector("#metadata_window");
     if (metaWindow && mainContent && sideContent) {
+      const editWindow = document.querySelector("#edit_window");
+      const mfZoneUp = metaWindow.querySelector("#mf-zone-up");
+      if (editWindow && mfZoneUp) {
+        mfZoneUp.style.marginTop = "14px";
+        editWindow.appendChild(mfZoneUp);
+      }
+
       const advancedBox = document.createElement("div");
       advancedBox.className = "postbox wp-metabox wp-options-box";
       advancedBox.innerHTML = `

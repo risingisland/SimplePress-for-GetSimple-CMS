@@ -2,7 +2,7 @@
 /*
  * Plugin Name: SimplePress
  * Description: WordPress-inspired administration theme, dashboard and secure admin toolkit for GetSimple CMS.
- * Version: 6.4.5
+ * Version: 6.4.6
  * Author: SimplePress
  * Author URI: https://getsimple-ce.ovh
  */
@@ -14,7 +14,7 @@ if (!defined('IN_GS')) {
 $sp_plugin_file = basename(__FILE__, '.php');
 $sp_plugin_file = 'simplepress';
 
-define('SP_VERSION', '6.4.5');
+define('SP_VERSION', '6.4.6');
 define('SP_PLUGIN', $sp_plugin_file);
 define('SP_PATH', GSPLUGINPATH . 'simplepress/');
 define('SP_INC', SP_PATH . 'includes/');
