@@ -81,6 +81,13 @@ if (!function_exists('wp_simple_get_db')) {
                 value TEXT DEFAULT '',
                 PRIMARY KEY (theme, setting_key)
             )");
+            $db->exec("CREATE TABLE IF NOT EXISTS media_meta (
+                file_path TEXT PRIMARY KEY,
+                alt TEXT DEFAULT '',
+                title TEXT DEFAULT '',
+                description TEXT DEFAULT '',
+                updated_at TEXT DEFAULT ''
+            )");
             @chmod($newFile, 0640);
             return $db;
         } catch (Exception $e) {

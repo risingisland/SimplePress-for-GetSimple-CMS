@@ -13,6 +13,12 @@
     var resetBtn = document.getElementById("sp-cz-reset");
     var searchEl = document.getElementById("sp-cz-search");
     var iframe = document.getElementById("sp-cz-iframe");
+    var undoBtn = document.getElementById("sp-cz-undo");
+    var redoBtn = document.getElementById("sp-cz-redo");
+    var exportBtn = document.getElementById("sp-cz-export");
+    var importBtn = document.getElementById("sp-cz-import");
+    var importInput = document.getElementById("sp-cz-import-file");
+    var changesEl = document.getElementById("sp-cz-changes");
 
     var state = {
         defs: [],
@@ -20,10 +26,15 @@
         values: {},
         pages: [],
         menuLinks: [],
+        theme: "",
         dirty: false,
         open: false,
         saving: false,
-        previewTimer: null
+        previewTimer: null,
+        baseline: null,
+        history: [],
+        historyIndex: -1,
+        historyTimer: null
     };
 
     var controlSetters = {};
@@ -149,6 +160,126 @@
     function markDirty() {
         state.dirty = true;
         setStatus("");
+        updateChanges();
+    }
+
+    function updateChanges() {
+        if (!changesEl) return;
+        if (!state.baseline) {
+            changesEl.textContent = "";
+            return;
+        }
+        var count = 0;
+        state.defs.forEach(function (def) {
+            var current = state.values[def.key];
+            var base = state.baseline[def.key];
+            if (String(current === undefined ? "" : current) !== String(base === undefined ? "" : base)) {
+                count++;
+            }
+        });
+        changesEl.textContent = count
+            ? t("changed", "%s changed").replace("%s", String(count))
+            : "";
+        if (count === 0) {
+            state.dirty = false;
+        }
+    }
+
+    function snapshotValues() {
+        var copy = {};
+        Object.keys(state.values).forEach(function (key) {
+            var value = state.values[key];
+            copy[key] = (value && typeof value === "object") ? JSON.parse(JSON.stringify(value)) : value;
+        });
+        return copy;
+    }
+
+    function setControlValue(key, value) {
+        state.values[key] = value;
+        if (controlSetters[key]) {
+            controlSetters[key](value);
+            return;
+        }
+        root.querySelectorAll('[data-sp-cz-key="' + key + '"]').forEach(function (input) {
+            if (input.type === "checkbox") {
+                input.checked = String(value) === "1";
+            } else {
+                input.value = value;
+            }
+        });
+    }
+
+    function updateHistoryButtons() {
+        if (undoBtn) undoBtn.disabled = state.historyIndex <= 0;
+        if (redoBtn) redoBtn.disabled = state.historyIndex >= state.history.length - 1;
+    }
+
+    function commitHistorySnapshot() {
+        state.historyTimer = null;
+        var snapshot = snapshotValues();
+        var current = state.history[state.historyIndex];
+        if (current && JSON.stringify(current) === JSON.stringify(snapshot)) {
+            updateHistoryButtons();
+            return;
+        }
+        state.history = state.history.slice(0, state.historyIndex + 1);
+        state.history.push(snapshot);
+        if (state.history.length > 80) {
+            state.history.shift();
+        }
+        state.historyIndex = state.history.length - 1;
+        updateHistoryButtons();
+    }
+
+    function pushHistory() {
+        window.clearTimeout(state.historyTimer);
+        state.historyTimer = window.setTimeout(commitHistorySnapshot, 300);
+    }
+
+    function flushHistory() {
+        if (!state.historyTimer) return;
+        window.clearTimeout(state.historyTimer);
+        commitHistorySnapshot();
+    }
+
+    function resetHistory() {
+        window.clearTimeout(state.historyTimer);
+        state.historyTimer = null;
+        state.history = [snapshotValues()];
+        state.historyIndex = 0;
+        state.baseline = snapshotValues();
+        updateHistoryButtons();
+        updateChanges();
+    }
+
+    function restoreValues(snapshot) {
+        var values = snapshot || {};
+        state.defs.forEach(function (def) {
+            var value = values[def.key];
+            if (value === undefined) {
+                value = def.default !== undefined ? def.default : "";
+            }
+            setControlValue(def.key, value);
+        });
+        markDirty();
+        schedulePreview();
+        updateHistoryButtons();
+    }
+
+    function undo() {
+        if (!state.open) return;
+        flushHistory();
+        if (state.historyIndex <= 0) return;
+        state.historyIndex--;
+        restoreValues(state.history[state.historyIndex]);
+    }
+
+    function redo() {
+        if (!state.open) return;
+        flushHistory();
+        if (state.historyIndex >= state.history.length - 1) return;
+        state.historyIndex++;
+        restoreValues(state.history[state.historyIndex]);
     }
 
     function schedulePreview() {
@@ -167,6 +298,7 @@
     function commit(key, value) {
         state.values[key] = value;
         markDirty();
+        pushHistory();
         schedulePreview();
     }
 
@@ -936,12 +1068,14 @@
             state.sections = res.sections || [];
             state.pages = res.pages || [];
             state.menuLinks = res.menu_links || [];
+            state.theme = res.theme || "";
             state.values = {};
             state.defs.forEach(function (def) {
                 state.values[def.key] = def.value !== undefined ? def.value : (def.default !== undefined ? def.default : "");
             });
             if (res.preview) cfg.preview = res.preview;
             render();
+            resetHistory();
             reloadPreview();
         }).catch(function (error) {
             setStatus(error.message || cfg.labels.error);
@@ -983,6 +1117,8 @@
         if (publishBtn) publishBtn.disabled = true;
         request("save", { values: JSON.stringify(state.values) }, "POST").then(function () {
             state.dirty = false;
+            state.baseline = snapshotValues();
+            updateChanges();
             setStatus(cfg.labels.published);
             reloadPreview();
             window.setTimeout(function () {
@@ -999,21 +1135,82 @@
     function resetDefaults() {
         state.defs.forEach(function (def) {
             var value = def.default !== undefined ? def.default : "";
-            state.values[def.key] = value;
-            if (controlSetters[def.key]) {
-                controlSetters[def.key](value);
-                return;
-            }
-            root.querySelectorAll('[data-sp-cz-key="' + def.key + '"]').forEach(function (input) {
-                if (input.type === "checkbox") {
-                    input.checked = String(value) === "1";
-                } else {
-                    input.value = value;
-                }
-            });
+            setControlValue(def.key, value);
         });
         markDirty();
+        pushHistory();
         schedulePreview();
+    }
+
+    function exportSettings() {
+        if (!state.open) return;
+        flushHistory();
+        var payload = {
+            plugin: "SimplePress",
+            version: cfg.version || "",
+            theme: state.theme || "",
+            exported_at: new Date().toISOString(),
+            values: snapshotValues()
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "simplepress-settings-"
+            + String(state.theme || "theme").replace(/[^a-z0-9_-]/gi, "-")
+            + "-" + new Date().toISOString().slice(0, 10) + ".json";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        setStatus(t("exported", "Settings exported."));
+    }
+
+    function importSettings(file) {
+        if (!file || !state.open) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+            var payload;
+            try {
+                payload = JSON.parse(String(reader.result || ""));
+            } catch (e) {
+                setStatus(t("import_error", "No matching settings were found in this file."));
+                return;
+            }
+            var values = (payload && typeof payload === "object" && payload.values && typeof payload.values === "object")
+                ? payload.values
+                : payload;
+            if (!values || typeof values !== "object") {
+                setStatus(t("import_error", "No matching settings were found in this file."));
+                return;
+            }
+            var applied = 0;
+            state.defs.forEach(function (def) {
+                if (!Object.prototype.hasOwnProperty.call(values, def.key)) return;
+                var raw = values[def.key];
+                if (raw === null || raw === undefined) raw = "";
+                if (typeof raw === "object") raw = JSON.stringify(raw);
+                var type = String(def.type || "").toLowerCase();
+                if (type === "checkbox" || type === "toggle") {
+                    raw = (raw === true || raw === 1 || raw === "1" || raw === "true" || raw === "on" || raw === "yes") ? "1" : "0";
+                }
+                setControlValue(def.key, String(raw));
+                applied++;
+            });
+            if (!applied) {
+                setStatus(t("import_error", "No matching settings were found in this file."));
+                return;
+            }
+            markDirty();
+            pushHistory();
+            window.clearTimeout(state.previewTimer);
+            schedulePreview();
+            setStatus(t("imported", "Imported settings.").replace("%s", String(applied)));
+        };
+        reader.onerror = function () {
+            setStatus(t("import_error", "No matching settings were found in this file."));
+        };
+        reader.readAsText(file);
     }
 
     function filterControls() {
@@ -1129,7 +1326,7 @@
         mediaModal.refs.error.textContent = "";
         mediaModal.refs.list.innerHTML = "";
         mediaModal.refs.input.value = "";
-        mediaModal.refs.input.accept = mediaState.kind === "image" ? "image/*" : "";
+        mediaModal.refs.input.accept = mediaState.kind === "image" ? "image/*" : (cfg.media_accept || "");
         mediaModal.refs.insert.disabled = true;
         mediaModal.refs.insert.textContent = mediaState.multiple ? t("insert", "Insert") : t("insert", "Insert");
         mediaModal.el.classList.add("sp-cz-modal-open");
@@ -1151,35 +1348,54 @@
         mediaModal.refs.error.style.display = message ? "block" : "none";
     }
 
-    function loadLibrary(autoSelectName) {
+    var mediaOffset = 0;
+
+    function removeMediaLoadMore() {
+        if (!mediaModal) return;
+        var old = mediaModal.refs.list.querySelector(".sp-cz-media-more");
+        if (old) old.remove();
+    }
+
+    function loadLibrary(autoSelectName, append) {
         if (!mediaModal || !mediaState) return;
         var refs = mediaModal.refs;
-        refs.list.innerHTML = '<p class="sp-cz-media-loading">' + t("loading", "Loading...") + '</p>';
-        request("media_list", { kind: mediaState.kind }, "GET").then(function (res) {
-            refs.list.innerHTML = "";
+        if (append) {
+            removeMediaLoadMore();
+        } else {
+            mediaOffset = 0;
+            refs.list.innerHTML = '<p class="sp-cz-media-loading">' + t("loading", "Loading...") + '</p>';
+        }
+        var params = { kind: mediaState.kind, limit: 120, offset: mediaOffset };
+        if (autoSelectName && !append) params.focus = autoSelectName;
+        request("media_list", params, "GET").then(function (res) {
             var files = res.files || [];
-            if (!files.length) {
+            if (!append) {
+                refs.list.innerHTML = "";
+            }
+            if (!files.length && !append) {
                 refs.list.appendChild(el("p", "sp-cz-media-empty", t("no_media", "No files in the library.")));
                 return;
             }
             files.forEach(function (file) {
                 var item = el("div", "sp-cz-media-item");
+                var label = file.display || ((file.path || "") + file.name);
                 item.setAttribute("data-sp-cz-name", file.name);
+                item.setAttribute("title", label);
                 if (file.type === "image") {
                     var img = document.createElement("img");
                     img.src = file.thumb || file.url;
-                    img.alt = file.name;
+                    img.alt = file.alt || file.name;
                     img.onerror = function () { this.src = file.url; };
                     item.appendChild(img);
                 } else {
                     item.appendChild(el("div", "sp-cz-media-ext", (file.ext || "file").toUpperCase()));
                 }
-                item.appendChild(el("div", "sp-cz-media-name", file.name));
+                item.appendChild(el("div", "sp-cz-media-name", label));
                 item.addEventListener("click", function () {
-                    var already = mediaState.selected.some(function (selected) { return selected.name === file.name; });
+                    var already = mediaState.selected.some(function (selected) { return selected.url === file.url; });
                     if (mediaState.multiple) {
                         if (already) {
-                            mediaState.selected = mediaState.selected.filter(function (selected) { return selected.name !== file.name; });
+                            mediaState.selected = mediaState.selected.filter(function (selected) { return selected.url !== file.url; });
                             item.classList.remove("is-selected");
                         } else {
                             mediaState.selected.push(file);
@@ -1193,15 +1409,25 @@
                     refs.insert.disabled = mediaState.selected.length === 0;
                 });
                 if (autoSelectName && file.name === autoSelectName) {
+                    refs.list.querySelectorAll(".sp-cz-media-item").forEach(function (node) { node.classList.remove("is-selected"); });
                     item.classList.add("is-selected");
                     mediaState.selected = [file];
                 }
                 refs.list.appendChild(item);
             });
+            removeMediaLoadMore();
+            mediaOffset += files.length;
+            if (res.has_more) {
+                var more = el("button", "sp-cz-media-more", t("load_more", "Load more"));
+                more.type = "button";
+                more.addEventListener("click", function () { loadLibrary(null, true); });
+                refs.list.appendChild(more);
+            }
             if (autoSelectName) {
                 refs.insert.disabled = mediaState.selected.length === 0;
             }
         }).catch(function (error) {
+            if (append) return;
             refs.list.innerHTML = "";
             refs.list.appendChild(el("p", "sp-cz-media-empty", t("media_error", "Could not load the library.")));
             showMediaError(error.message || t("media_error", "Could not load the library."));
@@ -1257,6 +1483,17 @@
     if (closeButton) closeButton.addEventListener("click", close);
     if (publishBtn) publishBtn.addEventListener("click", publish);
     if (resetBtn) resetBtn.addEventListener("click", resetDefaults);
+    if (undoBtn) undoBtn.addEventListener("click", undo);
+    if (redoBtn) redoBtn.addEventListener("click", redo);
+    if (exportBtn) exportBtn.addEventListener("click", exportSettings);
+    if (importBtn && importInput) {
+        importBtn.addEventListener("click", function () { importInput.click(); });
+        importInput.addEventListener("change", function () {
+            var file = this.files && this.files[0];
+            this.value = "";
+            if (file) importSettings(file);
+        });
+    }
     if (searchEl) searchEl.addEventListener("input", filterControls);
 
     root.querySelectorAll(".sp-cz-device").forEach(function (button) {
@@ -1279,7 +1516,42 @@
         }
     });
 
+    function isEditingTarget(target) {
+        if (!target) return false;
+        var tag = String(target.tagName || "").toLowerCase();
+        if (tag === "input" || tag === "textarea" || tag === "select") return true;
+        return target.isContentEditable === true;
+    }
+
+    function trapFocus(container, event) {
+        if (!container) return;
+        var nodes = container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        var list = Array.prototype.filter.call(nodes, function (node) {
+            return node.getClientRects().length > 0;
+        });
+        if (!list.length) return;
+        var first = list[0];
+        var last = list[list.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    }
+
     document.addEventListener("keydown", function (event) {
+        if (event.key === "Tab") {
+            if (mediaModal && mediaModal.el.classList.contains("sp-cz-modal-open")) {
+                trapFocus(mediaModal.el, event);
+                return;
+            }
+            if (state.open && document.activeElement !== iframe) {
+                trapFocus(root, event);
+            }
+            return;
+        }
         if (mediaModal && mediaModal.el.classList.contains("sp-cz-modal-open") && event.key === "Escape") {
             event.preventDefault();
             closeMediaModal();
@@ -1289,10 +1561,29 @@
         if (event.key === "Escape") {
             event.preventDefault();
             close();
+            return;
         }
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-            event.preventDefault();
-            publish();
+        var modifier = event.ctrlKey || event.metaKey;
+        if (modifier && !event.altKey) {
+            var key = event.key.toLowerCase();
+            if (key === "z" && !isEditingTarget(document.activeElement)) {
+                event.preventDefault();
+                if (event.shiftKey) {
+                    redo();
+                } else {
+                    undo();
+                }
+                return;
+            }
+            if (key === "y" && !isEditingTarget(document.activeElement)) {
+                event.preventDefault();
+                redo();
+                return;
+            }
+            if (key === "s") {
+                event.preventDefault();
+                publish();
+            }
         }
     });
 

@@ -302,6 +302,19 @@ if (!function_exists('sp_theme_setting_defs')) {
                 $defs[$key] = $def;
             }
         }
+        // Core "Custom CSS" field, available for every theme in the Customizer.
+        if (!isset($defs['sp_custom_css'])) {
+            $defs['sp_custom_css'] = [
+                'key' => 'sp_custom_css',
+                'label' => function_exists('wp_i18n') ? wp_i18n('CUSTOMIZER_CUSTOM_CSS', 'Custom CSS') : 'Custom CSS',
+                'description' => function_exists('wp_i18n') ? wp_i18n('CUSTOMIZER_CUSTOM_CSS_DESC', 'Additional CSS applied to the front end of this theme.') : '',
+                'type' => 'code',
+                'section' => 'custom-css',
+                'priority' => 90,
+                'default' => '',
+                'args' => ['rows' => 8],
+            ];
+        }
         foreach ($defs as $key => $def) {
             if (!isset($defs[$key]['args']) || !is_array($defs[$key]['args'])) {
                 $defs[$key]['args'] = [];
@@ -338,6 +351,12 @@ if (!function_exists('sp_theme_sections')) {
         uasort($sections, function ($a, $b) {
             return ((int) ($a['priority'] ?? 10)) <=> ((int) ($b['priority'] ?? 10));
         });
+        if (isset($sections['custom-css'])) {
+            $sections['custom-css']['label'] = function_exists('wp_i18n')
+                ? wp_i18n('CUSTOMIZER_CUSTOM_CSS', 'Custom CSS')
+                : 'Custom CSS';
+            $sections['custom-css']['priority'] = 90;
+        }
         return $sections;
     }
 }
@@ -914,4 +933,35 @@ if (!function_exists('wp_simple_theme_settings_view')) {
         </div>
         <?php
     }
+}
+
+if (!function_exists('sp_theme_custom_css_value')) {
+    /**
+     * Return the sanitized Custom CSS value for the active theme.
+     */
+    function sp_theme_custom_css_value()
+    {
+        $css = function_exists('sp_theme_option') ? sp_theme_option('sp_custom_css', '') : '';
+        if (!is_string($css) || trim($css) === '') {
+            return '';
+        }
+        // Never allow breaking out of the <style> element or injecting PHP.
+        $css = (string) preg_replace('#</style#i', '', $css);
+        $css = (string) preg_replace('#<\?|\?>#', '', $css);
+        $css = (string) preg_replace('#<script\b[^>]*>.*?</script>#is', '', $css);
+        $css = (string) preg_replace('/expression\s*\(/i', '', $css);
+        return trim($css);
+    }
+}
+
+if (!function_exists('sp_theme_render_custom_css')) {
+    function sp_theme_render_custom_css()
+    {
+        $css = sp_theme_custom_css_value();
+        if ($css === '') {
+            return;
+        }
+        echo "\n<style id=\"sp-custom-css\">\n" . $css . "\n</style>\n";
+    }
+    add_action('theme-header', 'sp_theme_render_custom_css', 99);
 }

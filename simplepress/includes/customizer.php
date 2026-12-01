@@ -172,6 +172,10 @@ if (!function_exists('sp_customizer_ajax')) {
             sp_json(['status' => 'error', 'message' => wp_i18n('ERROR_SECURITY', 'Security validation failed.')], 403);
         }
         $action = preg_replace('/[^a-z0-9_]/i', '', (string) $_GET['sp_customizer_ajax']);
+        $post_only = ['save', 'preview', 'preview_clear', 'media_upload'];
+        if (in_array($action, $post_only, true) && strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            sp_json(['status' => 'error', 'message' => wp_i18n('ERROR_METHOD', 'POST required.')], 405);
+        }
         $theme = function_exists('sp_active_theme') ? sp_active_theme() : false;
         if (!$theme) {
             sp_json(['status' => 'error', 'message' => wp_i18n('CUSTOMIZER_NO_ACTIVE_THEME', 'No active theme')], 400);
@@ -213,18 +217,29 @@ if (!function_exists('sp_customizer_ajax')) {
         }
 
         if ($action === 'media_list') {
-            if (!function_exists('sp_media_library_files')) {
+            if (!function_exists('sp_media_library_query')) {
                 sp_json(['status' => 'error', 'message' => wp_i18n('CUSTOMIZER_MEDIA_UNAVAILABLE', 'Media library unavailable')], 500);
             }
             $kind = (string) ($_POST['kind'] ?? ($_GET['kind'] ?? 'all'));
-            sp_json(['status' => 'success', 'files' => sp_media_library_files($kind)]);
+            $limit = isset($_POST['limit']) ? (int) $_POST['limit'] : (isset($_GET['limit']) ? (int) $_GET['limit'] : 120);
+            $limit = max(0, min(500, $limit));
+            $offset = isset($_POST['offset']) ? max(0, (int) $_POST['offset']) : (isset($_GET['offset']) ? max(0, (int) $_GET['offset']) : 0);
+            $focus = isset($_POST['focus']) ? (string) $_POST['focus'] : (isset($_GET['focus']) ? (string) $_GET['focus'] : '');
+            $focus = $focus !== '' ? basename($focus) : '';
+            $result = sp_media_library_query($kind, $limit, $offset, $focus);
+            sp_json([
+                'status' => 'success',
+                'files' => $result['files'],
+                'total' => $result['total'],
+                'offset' => $result['offset'],
+                'has_more' => ($result['offset'] + count($result['files'])) < $result['total'],
+            ]);
         }
 
         if ($action === 'media_upload') {
             if (!function_exists('sp_media_library_upload')) {
                 sp_json(['status' => 'error', 'message' => wp_i18n('CUSTOMIZER_MEDIA_UNAVAILABLE', 'Media library unavailable')], 500);
-            }
-            if (!isset($_FILES['file'])) {
+            }            if (!isset($_FILES['file'])) {
                 sp_json(['status' => 'error', 'message' => wp_i18n('CUSTOMIZER_NO_FILE', 'No file')], 400);
             }
             $kind = (string) ($_POST['kind'] ?? 'all');
@@ -275,6 +290,14 @@ if (!function_exists('sp_customizer_render')) {
             'published' => wp_i18n('CUSTOMIZER_PUBLISHED', 'Published.'),
             'saving' => wp_i18n('CUSTOMIZER_SAVING', 'Saving preview...'),
             'close' => wp_i18n('CUSTOMIZER_CLOSE', 'Close'),
+            'undo' => wp_i18n('CUSTOMIZER_UNDO', 'Undo'),
+            'redo' => wp_i18n('CUSTOMIZER_REDO', 'Redo'),
+            'export' => wp_i18n('CUSTOMIZER_EXPORT', 'Export'),
+            'import' => wp_i18n('CUSTOMIZER_IMPORT', 'Import'),
+            'exported' => wp_i18n('CUSTOMIZER_EXPORTED', 'Settings exported.'),
+            'imported' => wp_i18n('CUSTOMIZER_IMPORTED', 'Imported %s settings.'),
+            'import_error' => wp_i18n('CUSTOMIZER_IMPORT_ERROR', 'No matching settings were found in this file.'),
+            'changed' => wp_i18n('CUSTOMIZER_CHANGED', '%s changed'),
             'desktop' => wp_i18n('CUSTOMIZER_DESKTOP', 'Desktop'),
             'tablet' => wp_i18n('CUSTOMIZER_TABLET', 'Tablet'),
             'mobile' => wp_i18n('CUSTOMIZER_MOBILE', 'Mobile'),
@@ -289,6 +312,7 @@ if (!function_exists('sp_customizer_render')) {
             'clear' => wp_i18n('CUSTOMIZER_CLEAR', 'Clear'),
             'upload' => wp_i18n('CUSTOMIZER_UPLOAD', 'Upload file'),
             'library' => wp_i18n('CUSTOMIZER_LIBRARY', 'Media library'),
+            'load_more' => wp_i18n('CUSTOMIZER_LOAD_MORE', 'Load more'),
             'insert' => wp_i18n('CUSTOMIZER_INSERT', 'Insert'),
             'cancel' => wp_i18n('CUSTOMIZER_CANCEL', 'Cancel'),
             'uploading' => wp_i18n('CUSTOMIZER_UPLOADING', 'Uploading...'),
@@ -312,6 +336,8 @@ if (!function_exists('sp_customizer_render')) {
             'nonce' => sp_nonce('customizer'),
             'preview' => sp_customizer_preview_url(),
             'tinymce' => sp_plugin_url('lib/tinymce/tinymce.min.js'),
+            'media_accept' => function_exists('sp_media_upload_accept_attribute') ? sp_media_upload_accept_attribute() : '',
+            'version' => defined('SP_VERSION') ? SP_VERSION : '',
             'labels' => $labels,
         ];
         ?>
@@ -325,6 +351,18 @@ if (!function_exists('sp_customizer_render')) {
                     <input type="search" id="sp-cz-search" placeholder="<?php echo sp_e($labels['search']); ?>" aria-label="<?php echo sp_e($labels['search']); ?>">
                 </div>
                 <div class="sp-cz-scroll" id="sp-cz-sections"></div>
+                <div class="sp-cz-tools">
+                    <div class="sp-cz-tools-group">
+                        <button type="button" class="sp-cz-tool" id="sp-cz-undo" disabled title="<?php echo sp_e($labels['undo']); ?>" aria-label="<?php echo sp_e($labels['undo']); ?>">&#8630;</button>
+                        <button type="button" class="sp-cz-tool" id="sp-cz-redo" disabled title="<?php echo sp_e($labels['redo']); ?>" aria-label="<?php echo sp_e($labels['redo']); ?>">&#8631;</button>
+                    </div>
+                    <div class="sp-cz-tools-group">
+                        <button type="button" class="sp-cz-tool sp-cz-tool-text" id="sp-cz-export"><?php echo sp_e($labels['export']); ?></button>
+                        <button type="button" class="sp-cz-tool sp-cz-tool-text" id="sp-cz-import"><?php echo sp_e($labels['import']); ?></button>
+                        <input type="file" id="sp-cz-import-file" accept="application/json,.json" hidden>
+                    </div>
+                    <span class="sp-cz-changes" id="sp-cz-changes"></span>
+                </div>
                 <div class="sp-cz-footer">
                     <span class="sp-cz-status" id="sp-cz-status"></span>
                     <button type="button" class="sp-cz-button sp-cz-button-secondary" id="sp-cz-reset"><?php echo sp_e($labels['reset']); ?></button>

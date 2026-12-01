@@ -256,6 +256,66 @@ textarea.sp-cz-input {
     text-align: center;
 }
 
+.sp-cz-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #fff;
+    border-top: 1px solid #f0f0f1;
+}
+
+.sp-cz-tools-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sp-cz-tool {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 28px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid #c3c4c7;
+    border-radius: 3px;
+    background: #f6f7f7;
+    color: #2c3338;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sp-cz-tool:hover:not(:disabled) {
+    background: #f0f0f1;
+    border-color: #8c8f94;
+}
+
+.sp-cz-tool:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.sp-cz-tool-text {
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.sp-cz-changes {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: #646970;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .sp-cz-footer {
     display: flex;
     align-items: center;
@@ -903,6 +963,24 @@ textarea.sp-cz-input {
     color: #646970;
     font-size: 12px;
     text-align: center;
+}
+
+.sp-cz-media-more {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: 8px;
+    padding: 7px 18px;
+    border: 1px solid #2271b1;
+    border-radius: 4px;
+    background: #fff;
+    color: #2271b1;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.sp-cz-media-more:hover {
+    background: #2271b1;
+    color: #fff;
 }
 
 .sp-cz-dropzone {
