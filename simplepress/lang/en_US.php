@@ -340,7 +340,6 @@ $i18n = [
     'MEDIA_NO_UPLOADS'         => 'No files in uploads.',
     'MEDIA_OPEN_FILE'          => 'Open file',
     'MEDIA_OPEN_FOLDER'        => 'Open folder',
-    'MEDIA_OPEN_FOLDER'        => 'Open folder',
     'MEDIA_OR_CLICK'           => 'or click to choose',
     'MEDIA_ROTATE_LEFT'        => 'Rotate 90° left',
     'MEDIA_ROTATE_RIGHT'       => 'Rotate 90° right',
