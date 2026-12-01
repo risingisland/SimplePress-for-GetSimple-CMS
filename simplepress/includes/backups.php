@@ -107,42 +107,38 @@ if (!function_exists('sp_backup_valid')) {
     }
 }
 
-if (!function_exists('wp_simple_handle_backup_download')) {
-    function wp_simple_handle_backup_download()
+if (!function_exists('wp_simple_handle_backup_actions')) {
+    function wp_simple_handle_backup_actions()
     {
-        if (($_GET['id'] ?? '') !== 'simplepress' || ($_GET['sub'] ?? '') !== 'backups' || !isset($_GET['download'])) {
+        if (($_GET['id'] ?? '') !== 'simplepress' || ($_GET['sub'] ?? '') !== 'backups') {
             return;
         }
-        sp_require_admin();
-        sp_require_get_nonce('backup_download');
-        $name = basename((string) $_GET['download']);
-        if (!sp_backup_valid($name)) {
-            sp_die(wp_i18n('BACKUPS_NOT_FOUND', 'Backup not found.'), 404);
+        if (isset($_GET['download'])) {
+            sp_require_admin();
+            sp_require_get_nonce('backup_download');
+            $name = basename((string) $_GET['download']);
+            if (!sp_backup_valid($name)) {
+                sp_die(wp_i18n('BACKUPS_NOT_FOUND', 'Backup not found.'), 404);
+            }
+            $file = sp_backup_dir() . '/' . $name;
+            if (!headers_sent()) {
+                header('Content-Type: application/zip');
+                header('Content-Disposition: attachment; filename="' . $name . '"');
+                header('Content-Length: ' . filesize($file));
+                header('X-Content-Type-Options: nosniff');
+                header('Cache-Control: no-store');
+            }
+            readfile($file);
+            exit;
         }
-        $file = sp_backup_dir() . '/' . $name;
-        if (!headers_sent()) {
-            header('Content-Type: application/zip');
-            header('Content-Disposition: attachment; filename="' . $name . '"');
-            header('Content-Length: ' . filesize($file));
-            header('X-Content-Type-Options: nosniff');
-            header('Cache-Control: no-store');
-        }
-        readfile($file);
-        exit;
-    }
-}
-add_action('admin-pre-header', 'wp_simple_handle_backup_download');
-
-if (!function_exists('wp_simple_backups_view')) {
-    function wp_simple_backups_view()
-    {
-        sp_require_admin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sp_create_backup'])) {
+            sp_require_admin();
             sp_require_post('create_backup');
             $result = wp_simple_create_backup((string) ($_POST['folder'] ?? ''));
             sp_redirect(sp_admin_url('backups', $result[0] ? 'saved=1' : 'error=create'));
         }
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sp_delete_backup'])) {
+            sp_require_admin();
             sp_require_post('delete_backup');
             $name = (string) ($_POST['name'] ?? '');
             if (sp_backup_valid($name)) {
@@ -152,6 +148,15 @@ if (!function_exists('wp_simple_backups_view')) {
             }
             sp_redirect(sp_admin_url('backups', 'error=not_found'));
         }
+    }
+}
+add_action('admin-pre-header', 'wp_simple_handle_backup_actions');
+
+if (!function_exists('wp_simple_backups_view')) {
+    function wp_simple_backups_view()
+    {
+        sp_require_admin();
+        wp_simple_handle_backup_actions();
         $items = sp_backup_list();
         $nonce = sp_nonce('backup_download');
         ?>
@@ -183,7 +188,7 @@ if (!function_exists('wp_simple_backups_view')) {
                     <tr>
                         <td><code><?php echo sp_e($item['name']); ?></code></td>
                         <td><?php echo sp_e(date('Y-m-d H:i', $item['time'])); ?></td>
-                        <td><?php echo sp_e(function_exists('fSize') ? fSize($item['size']) : round($item['size'] / 1024, 1) . ' KB'); ?></td>
+                        <td><?php echo sp_e(function_exists('fSize') ? strip_tags((string) fSize($item['size'])) : round($item['size'] / 1024, 1) . ' KB'); ?></td>
                         <td>
                             <a class="button" href="<?php echo sp_e(sp_admin_url('backups', 'download=' . rawurlencode($item['name']) . '&sp_nonce=' . rawurlencode($nonce))); ?>"><?php echo sp_e(wp_i18n('DOWNLOAD', 'Download')); ?></a>
                             <form method="post" action="<?php echo sp_e(sp_admin_url('backups')); ?>" style="display:inline" onsubmit="return confirm(<?php echo sp_e(sp_js(wp_i18n('BACKUPS_DELETE_CONFIRM', 'Delete this backup?'))); ?>);">
